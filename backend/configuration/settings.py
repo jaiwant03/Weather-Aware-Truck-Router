@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import certifi
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -49,15 +50,19 @@ MIDDLEWARE = [
 ROOT_URLCONF = "configuration.urls"
 WSGI_APPLICATION = "configuration.wsgi.application"
 
+_mongo_options = {
+    "serverSelectionTimeoutMS": 5000,
+    "connectTimeoutMS": 5000,
+}
+if MONGODB_URI.startswith("mongodb+srv://"):
+    _mongo_options["tlsCAFile"] = certifi.where()
+
 DATABASES = {
     "default": {
         "ENGINE": "django_mongodb_backend",
         "HOST": MONGODB_URI,
         "NAME": MONGODB_DATABASE,
-        "OPTIONS": {
-            "serverSelectionTimeoutMS": 5000,
-            "connectTimeoutMS": 5000,
-        },
+        "OPTIONS": _mongo_options,
     }
 }
 
