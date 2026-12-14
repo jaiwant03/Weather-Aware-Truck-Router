@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: spotter-weather-routing-api
+    runtime: python
+    rootDir: backend
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn configuration.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60"
+    healthCheckPath: "/api/health/"
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DATABASE
+        value: "spotter_weather_routing"
+      - key: MAPBOX_ACCESS_TOKEN
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
