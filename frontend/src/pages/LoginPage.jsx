@@ -151,9 +151,6 @@ export default function LoginPage() {
           <p className={styles.switchPrompt}>
             Don&apos;t have an account? <Link to="/signup">Sign Up</Link>
           </p>
-          <p className={styles.guestLink}>
-            <Link to="/planner">Continue directly to Route Planner →</Link>
-          </p>
         </div>
       </main>
     </div>
