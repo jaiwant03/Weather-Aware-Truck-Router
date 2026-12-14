@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../components/Layout/AppShell';
 import { useAuth } from '../context/AuthContext';
-import { extractApiError } from '../api/client';
+import { extractApiError, listJourneys } from '../api/client';
 import { formatDateTime } from '../utils/risk';
 import styles from './SettingsPages.module.css';
 
@@ -13,6 +13,21 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+  const [recentJourneys, setRecentJourneys] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    listJourneys(6)
+      .then((data) => {
+        if (active) setRecentJourneys(data);
+      })
+      .catch(() => {
+        if (active) setRecentJourneys([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,6 +43,9 @@ export default function ProfilePage() {
       setSaving(false);
     }
   };
+
+  const safeCount = recentJourneys.filter((j) => j.safe_route_available).length;
+  const blockedCount = recentJourneys.filter((j) => !j.safe_route_available).length;
 
   return (
     <AppShell title="Profile" subtitle="Manage your HaulWise driver or fleet operator identity">
@@ -136,6 +154,60 @@ export default function ProfilePage() {
             </div>
           </section>
         </div>
+
+        <section className={styles.card}>
+          <div className={styles.cardHead}>
+            <div>
+              <h2>Dispatch Activity &amp; Recent Corridors</h2>
+              <p className={styles.sub}>
+                Real-time summary of your saved MongoDB route analyses.
+              </p>
+            </div>
+            <Link to="/history" className={styles.secondaryBtn}>
+              View Full History
+            </Link>
+          </div>
+
+          <div className={styles.refGrid}>
+            <div className={styles.refBox}>
+              <h3>Saved Journeys</h3>
+              <p>
+                <strong className="mono">{recentJourneys.length}</strong> recent route analyses
+                stored in MongoDB Atlas.
+              </p>
+            </div>
+            <div className={styles.refBox}>
+              <h3>Safe Routes Cleared</h3>
+              <p>
+                <strong className="mono">{safeCount}</strong> corridors met all weather and
+                load-weight safety criteria.
+              </p>
+            </div>
+            <div className={styles.refBox}>
+              <h3>No-Travel Alerts</h3>
+              <p>
+                <strong className="mono">{blockedCount}</strong> corridors flagged with extreme
+                wind or precipitation hazards.
+              </p>
+            </div>
+          </div>
+
+          {recentJourneys.length > 0 && (
+            <div className={styles.infoList}>
+              {recentJourneys.slice(0, 3).map((j) => (
+                <Link key={j.id} to={`/journeys/${j.id}`} className={styles.infoRow}>
+                  <span>
+                    {j.origin_name} → {j.destination_name}
+                  </span>
+                  <strong>
+                    {j.primary_distance_miles ? `${j.primary_distance_miles} mi` : '—'} ·{' '}
+                    {j.safe_route_available ? 'Safe Route' : 'No-Travel'}
+                  </strong>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </AppShell>
   );
