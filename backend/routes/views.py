@@ -16,7 +16,7 @@ from risk_engine.engine import aggregate_route_risk, evaluate_checkpoint_risk
 from routes.checkpoints import generate_route_checkpoints
 from routes.serializers import RouteGenerateSerializer
 from routes.service import fetch_driving_routes
-from weather.service import enrich_checkpoints_with_weather
+from weather.service import enrich_checkpoints_with_weather, fetch_hourly_forecasts_batch
 
 logger = logging.getLogger("spotter.routes")
 
@@ -83,6 +83,8 @@ class RouteGenerateView(APIView):
             "errors": [],
         }
 
+        route_checkpoints = []
+        all_cells = []
         for route in routing_result["routes"]:
             coords = (route.get("geometry") or {}).get("coordinates") or []
             checkpoints = generate_route_checkpoints(
@@ -93,7 +95,14 @@ class RouteGenerateView(APIView):
                 interval_miles=interval_miles,
                 legs=route.get("legs"),
             )
+            route_checkpoints.append((route, checkpoints))
+            for cp in checkpoints:
+                all_cells.append((float(cp["latitude"]), float(cp["longitude"])))
 
+        if all_cells:
+            fetch_hourly_forecasts_batch(all_cells, forecast_hours=48)
+
+        for route, checkpoints in route_checkpoints:
             enriched_cps, w_meta = enrich_checkpoints_with_weather(checkpoints, forecast_hours=48)
             weather_meta_summary["available_checkpoints"] += w_meta["available_checkpoints"]
             weather_meta_summary["unavailable_checkpoints"] += w_meta["unavailable_checkpoints"]
