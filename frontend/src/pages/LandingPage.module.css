@@ -431,7 +431,7 @@
 .sectionHead {
   text-align: center;
   max-width: 660px;
-  margin: 0 auto 28px;
+  margin: 0 auto 20px;
 }
 
 .sectionEyebrow {
@@ -457,15 +457,15 @@
 
 /* Alternating Features */
 .features {
-  padding: 48px 0;
+  padding: 32px 0;
 }
 
 .featureSplit {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 36px;
+  gap: 28px;
   align-items: center;
-  margin-bottom: 38px;
+  margin-bottom: 28px;
 }
 
 .featureSplit:last-child {
@@ -509,25 +509,33 @@
 .featureVisualWrap {
   position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  min-height: 270px;
+  padding: 24px 16px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
 }
 
 .featureBlendedImg {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 360px;
+  height: 100%;
   object-fit: cover;
+  opacity: 0.42;
   mix-blend-mode: multiply;
-  -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 50%, transparent 100%);
-  mask-image: radial-gradient(closest-side at 50% 50%, #000 50%, transparent 100%);
+  -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 50% 50%, #000 55%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .featureOverlayCard {
-  width: 92%;
-  margin-top: -54px;
+  width: 94%;
   position: relative;
   z-index: 2;
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(10px);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
