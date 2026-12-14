@@ -26,7 +26,7 @@ def _build_session() -> requests.Session:
     return session
 
 
-def search_places(query: str, limit: int = 5, country: str = "us") -> list[dict]:
+def search_places(query: str, limit: int = 5, country: str = "") -> list[dict]:
     """
     Search places using Mapbox Geocoding API v5.
     Raises ConfigurationError if MAPBOX_ACCESS_TOKEN is not configured.
