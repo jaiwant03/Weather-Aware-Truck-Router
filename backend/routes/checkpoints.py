@@ -7,8 +7,6 @@ from typing import Any, Optional
 
 from common.geo import cumulative_distances_miles, interpolate_coord
 
-METERS_PER_MILE = 1609.344
-
 
 def _parse_departure(departure_time: str | datetime) -> datetime:
     if isinstance(departure_time, datetime):
@@ -28,7 +26,7 @@ def _cumulative_durations_from_annotations(
     legs: list[dict[str, Any]],
     total_duration_seconds: float,
     cum_distances: list[float],
-) -> list[float]:
+) -> tuple[list[float], str]:
     """
     Build per-vertex cumulative duration (seconds) using Mapbox leg annotations
     (`annotation.duration`) when available, falling back to distance-proportional
@@ -36,9 +34,9 @@ def _cumulative_durations_from_annotations(
     """
     n = len(coords)
     if n == 0:
-        return []
+        return [], "distance_proportional_fallback"
     if n == 1:
-        return [0.0]
+        return [0.0], "mapbox_segment_duration"
 
     seg_durations: list[float] = []
     for leg in legs or []:
@@ -53,13 +51,12 @@ def _cumulative_durations_from_annotations(
         for d in seg_durations:
             running += max(0.0, d)
             cum.append(running)
-        return cum
+        return cum, "mapbox_segment_duration"
 
-    # Fallback: proportional to cumulative distance
     total_dist = cum_distances[-1] if cum_distances else 0.0
     if total_dist <= 0:
-        return [0.0 for _ in coords]
-    return [total_duration_seconds * (d / total_dist) for d in cum_distances]
+        return [0.0 for _ in coords], "distance_proportional_fallback"
+    return [total_duration_seconds * (d / total_dist) for d in cum_distances], "distance_proportional_fallback"
 
 
 def generate_route_checkpoints(
@@ -71,11 +68,8 @@ def generate_route_checkpoints(
     legs: Optional[list[dict[str, Any]]] = None,
 ) -> list[dict[str, Any]]:
     """
-    Generate interval checkpoints (10, 25, or 50 miles) plus explicit ORIGIN/DESTINATION
-    endpoints along the route geometry.
-
-    Uses per-vertex cumulative distance and per-vertex cumulative duration (from Mapbox
-    segment annotations when available) to interpolate exact coordinates and arrival times.
+    Generate interval checkpoints (10, 25, or 50 miles) plus explicit ORIGIN and
+    DESTINATION checkpoints (including the final partial segment) along road geometry.
     """
     if not coordinates:
         return []
@@ -84,25 +78,25 @@ def generate_route_checkpoints(
     cum_dist = cumulative_distances_miles(coordinates)
     geom_total_dist = cum_dist[-1] if cum_dist else 0.0
     route_dist = float(total_distance_miles) if total_distance_miles > 0 else geom_total_dist
-    cum_dur = _cumulative_durations_from_annotations(
+    cum_dur, eta_method = _cumulative_durations_from_annotations(
         coordinates, legs or [], float(total_duration_seconds), cum_dist
     )
 
-    # Scale factor between Mapbox reported route distance and Haversine polyline sum
     scale = (route_dist / geom_total_dist) if geom_total_dist > 0 else 1.0
     scaled_cum_dist = [d * scale for d in cum_dist]
 
     target_distances: list[tuple[float, str]] = [(0.0, "ORIGIN")]
     d = float(interval_miles)
-    while d < route_dist - 0.5:
-        target_distances.append((round(d, 2), "INTERVAL"))
+    while d < route_dist - 0.01:
+        target_distances.append((d, "INTERVAL"))
         d += float(interval_miles)
     if route_dist > 0:
-        target_distances.append((round(route_dist, 2), "DESTINATION"))
+        target_distances.append((route_dist, "DESTINATION"))
 
     checkpoints: list[dict[str, Any]] = []
     vertex_idx = 0
     num_vertices = len(coordinates)
+    prev_distance = 0.0
 
     for cp_idx, (target_d, cp_type) in enumerate(target_distances):
         if target_d <= 0.0 or num_vertices == 1:
@@ -123,15 +117,20 @@ def generate_route_checkpoints(
             dur_b = cum_dur[vertex_idx + 1]
             elapsed_sec = dur_a + (dur_b - dur_a) * max(0.0, min(1.0, frac))
 
+        dist_from_prev = max(0.0, target_d - prev_distance)
+        prev_distance = target_d
         arrival_dt = dep_dt + timedelta(seconds=elapsed_sec)
+
         checkpoints.append(
             {
                 "index": cp_idx,
                 "checkpoint_type": cp_type,
                 "is_endpoint": cp_type in ("ORIGIN", "DESTINATION"),
                 "distance_from_origin_miles": round(target_d, 2),
+                "distance_from_previous_miles": round(dist_from_prev, 2),
                 "elapsed_minutes": round(elapsed_sec / 60.0, 1),
                 "estimated_arrival_time": arrival_dt.isoformat(),
+                "eta_method": eta_method,
                 "longitude": coord[0],
                 "latitude": coord[1],
                 "coordinates": coord,
