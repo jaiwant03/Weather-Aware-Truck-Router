@@ -620,24 +620,173 @@
   padding: 84px 0;
 }
 
-.safetyGrid {
+.safetyGrid3 {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
 }
 
-.safetyItem {
+.hazardCard,
+.loadRulesCard {
   background: var(--bg-surface);
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: 24px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hazardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hazardHead h3 {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.hazardHead span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.hazardIconTeal,
+.hazardIconBlue,
+.hazardIconSlate {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.hazardIconTeal { background: var(--accent-primary-soft); color: var(--accent-primary); }
+.hazardIconBlue { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+.hazardIconSlate { background: rgba(71, 85, 105, 0.12); color: #334155; }
+
+.spectrumBar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  height: 6px;
+}
+
+.spectrumBar span {
+  border-radius: 9999px;
+}
+
+.segLow { background: var(--risk-low); }
+.segMod { background: var(--risk-moderate); }
+.segHigh { background: var(--risk-high); }
+.segSev { background: var(--risk-severe); }
+.segNt { background: var(--risk-no-travel); }
+
+.tierList {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.safetyIconTeal { color: var(--accent-primary); }
-.safetyIconDanger { color: var(--risk-no-travel); }
+.tierRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+  font-size: 13px;
+}
+
+.tierRow span {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.guardrailSplit {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 22px;
+}
+
+.overrideRows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.overrideItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+  border: 1px solid var(--border-light);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pillSev,
+.pillNt {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.pillSev { background: var(--risk-severe-bg); color: var(--risk-severe-text); }
+.pillNt { background: var(--risk-no-travel-bg); color: var(--risk-no-travel-text); }
+
+.guardrailCard {
+  background: linear-gradient(145deg, #A82C39, #7F1D1D);
+  color: #FAFBF8;
+  border-radius: var(--radius-lg);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  box-shadow: var(--shadow-md);
+}
+
+.guardrailHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.guardrailHead h3 {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.guardrailCard p {
+  font-size: 14px;
+  color: rgba(250, 251, 248, 0.88);
+  line-height: 1.55;
+}
+
+.guardrailTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.guardrailTags span {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(250, 251, 248, 0.16);
+}
 
 /* Product Preview */
 .previewSection {
@@ -844,7 +993,9 @@
 @media (max-width: 1024px) {
   .heroInner,
   .featureSplit,
-  .previewCard {
+  .previewCard,
+  .safetyGrid3,
+  .guardrailSplit {
     grid-template-columns: 1fr;
   }
   .featureReversed .featureText {

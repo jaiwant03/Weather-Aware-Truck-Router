@@ -548,47 +548,131 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className={styles.safetyGrid}>
-            <div className={styles.safetyItem}>
-              <Wind size={22} className={styles.safetyIconTeal} />
-              <h3>Wind &amp; Load Rules</h3>
-              <p>
-                <CountUp end={25} />–<CountUp end={34} /> mph Moderate · <CountUp end={35} />–
-                <CountUp end={44} /> mph High (Severe if load &gt; <CountUp end={40000} comma /> lb) ·{' '}
-                <CountUp end={45} />–<CountUp end={54} /> mph Severe (No Travel if load &gt;{' '}
-                <CountUp end={30000} comma /> lb) · ≥ <CountUp end={55} /> mph No Travel for all
-                loads.
-              </p>
+          <div className={styles.safetyGrid3}>
+            {/* Wind Card */}
+            <div className={styles.hazardCard}>
+              <div className={styles.hazardHead}>
+                <div className={styles.hazardIconTeal}>
+                  <Wind size={20} />
+                </div>
+                <div>
+                  <h3>Wind Speed</h3>
+                  <span>Sustained mph · Load-sensitive</span>
+                </div>
+              </div>
+              <div className={styles.spectrumBar} aria-hidden="true">
+                <span className={styles.segLow} />
+                <span className={styles.segMod} />
+                <span className={styles.segHigh} />
+                <span className={styles.segSev} />
+                <span className={styles.segNt} />
+              </div>
+              <div className={styles.tierList}>
+                <div className={styles.tierRow}><span>Low</span><strong className="mono">&lt; <CountUp end={25} /> mph</strong></div>
+                <div className={styles.tierRow}><span>Moderate</span><strong className="mono"><CountUp end={25} />–<CountUp end={34} /> mph</strong></div>
+                <div className={styles.tierRow}><span>High</span><strong className="mono"><CountUp end={35} />–<CountUp end={44} /> mph</strong></div>
+                <div className={styles.tierRow}><span>Severe</span><strong className="mono"><CountUp end={45} />–<CountUp end={54} /> mph</strong></div>
+                <div className={styles.tierRow}><span>No Travel</span><strong className="mono">≥ <CountUp end={55} /> mph</strong></div>
+              </div>
             </div>
-            <div className={styles.safetyItem}>
-              <CloudRain size={22} className={styles.safetyIconTeal} />
-              <h3>Rainfall Intensity</h3>
-              <p>
-                &lt; <CountUp end={0.1} decimals={2} /> in/hr Low ·{' '}
-                <CountUp end={0.1} decimals={2} />–<CountUp end={0.24} decimals={2} /> Moderate ·{' '}
-                <CountUp end={0.25} decimals={2} />–<CountUp end={0.49} decimals={2} /> High ·{' '}
-                <CountUp end={0.5} decimals={2} />–<CountUp end={1.0} decimals={2} /> Severe · &gt;{' '}
-                <CountUp end={1.0} decimals={2} /> in/hr No Travel.
-              </p>
+
+            {/* Rain Card */}
+            <div className={styles.hazardCard}>
+              <div className={styles.hazardHead}>
+                <div className={styles.hazardIconBlue}>
+                  <CloudRain size={20} />
+                </div>
+                <div>
+                  <h3>Rainfall Intensity</h3>
+                  <span>Hourly rate in in/hr</span>
+                </div>
+              </div>
+              <div className={styles.spectrumBar} aria-hidden="true">
+                <span className={styles.segLow} />
+                <span className={styles.segMod} />
+                <span className={styles.segHigh} />
+                <span className={styles.segSev} />
+                <span className={styles.segNt} />
+              </div>
+              <div className={styles.tierList}>
+                <div className={styles.tierRow}><span>Low</span><strong className="mono">&lt; <CountUp end={0.1} decimals={2} /> in/hr</strong></div>
+                <div className={styles.tierRow}><span>Moderate</span><strong className="mono"><CountUp end={0.1} decimals={2} />–<CountUp end={0.24} decimals={2} /> in/hr</strong></div>
+                <div className={styles.tierRow}><span>High</span><strong className="mono"><CountUp end={0.25} decimals={2} />–<CountUp end={0.49} decimals={2} /> in/hr</strong></div>
+                <div className={styles.tierRow}><span>Severe</span><strong className="mono"><CountUp end={0.5} decimals={2} />–<CountUp end={1.0} decimals={2} /> in/hr</strong></div>
+                <div className={styles.tierRow}><span>No Travel</span><strong className="mono">&gt; <CountUp end={1.0} decimals={2} /> in/hr</strong></div>
+              </div>
             </div>
-            <div className={styles.safetyItem}>
-              <Snowflake size={22} className={styles.safetyIconTeal} />
-              <h3>Snowfall Intensity</h3>
-              <p>
-                &lt; <CountUp end={0.5} decimals={1} /> in/hr Low ·{' '}
-                <CountUp end={0.5} decimals={1} />–<CountUp end={0.99} decimals={2} /> Moderate ·{' '}
-                <CountUp end={1.0} decimals={1} />–<CountUp end={1.99} decimals={2} /> High ·{' '}
-                <CountUp end={2.0} decimals={1} />–<CountUp end={3.0} decimals={1} /> Severe · &gt;{' '}
-                <CountUp end={3.0} decimals={1} /> in/hr No Travel.
-              </p>
+
+            {/* Snow Card */}
+            <div className={styles.hazardCard}>
+              <div className={styles.hazardHead}>
+                <div className={styles.hazardIconSlate}>
+                  <Snowflake size={20} />
+                </div>
+                <div>
+                  <h3>Snowfall Intensity</h3>
+                  <span>Hourly depth in in/hr</span>
+                </div>
+              </div>
+              <div className={styles.spectrumBar} aria-hidden="true">
+                <span className={styles.segLow} />
+                <span className={styles.segMod} />
+                <span className={styles.segHigh} />
+                <span className={styles.segSev} />
+                <span className={styles.segNt} />
+              </div>
+              <div className={styles.tierList}>
+                <div className={styles.tierRow}><span>Low</span><strong className="mono">&lt; <CountUp end={0.5} decimals={1} /> in/hr</strong></div>
+                <div className={styles.tierRow}><span>Moderate</span><strong className="mono"><CountUp end={0.5} decimals={1} />–<CountUp end={0.99} decimals={2} /> in/hr</strong></div>
+                <div className={styles.tierRow}><span>High</span><strong className="mono"><CountUp end={1.0} decimals={1} />–<CountUp end={1.99} decimals={2} /> in/hr</strong></div>
+                <div className={styles.tierRow}><span>Severe</span><strong className="mono"><CountUp end={2.0} decimals={1} />–<CountUp end={3.0} decimals={1} /> in/hr</strong></div>
+                <div className={styles.tierRow}><span>No Travel</span><strong className="mono">&gt; <CountUp end={3.0} decimals={1} /> in/hr</strong></div>
+              </div>
             </div>
-            <div className={styles.safetyItem}>
-              <ShieldAlert size={22} className={styles.safetyIconDanger} />
-              <h3>Hard No-Travel Guardrail</h3>
+          </div>
+
+          {/* Load-Weight Rules + No-Travel Guardrail Banner */}
+          <div className={styles.guardrailSplit}>
+            <div className={styles.loadRulesCard}>
+              <div className={styles.hazardHead}>
+                <div className={styles.hazardIconTeal}>
+                  <Truck size={20} />
+                </div>
+                <div>
+                  <h3>Load-Weight Wind Overrides</h3>
+                  <span>Strict greater-than freight stability rules</span>
+                </div>
+              </div>
+              <div className={styles.overrideRows}>
+                <div className={styles.overrideItem}>
+                  <span>Wind <CountUp end={35} />–<CountUp end={44} /> mph &amp; Load &gt; <CountUp end={40000} comma /> lb</span>
+                  <strong className={styles.pillSev}>Severe</strong>
+                </div>
+                <div className={styles.overrideItem}>
+                  <span>Wind <CountUp end={45} />–<CountUp end={54} /> mph &amp; Load &gt; <CountUp end={30000} comma /> lb</span>
+                  <strong className={styles.pillNt}>No Travel</strong>
+                </div>
+                <div className={styles.overrideItem}>
+                  <span>Wind ≥ <CountUp end={55} /> mph (Any Load Weight)</span>
+                  <strong className={styles.pillNt}>No Travel</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.guardrailCard}>
+              <div className={styles.guardrailHead}>
+                <ShieldAlert size={22} />
+                <h3>Hard No-Travel Guardrail</h3>
+              </div>
               <p>
-                Routes with any No-Travel segment or missing weather coverage are blocked from safe
-                recommendations.
+                Routes containing any No-Travel segment or incomplete weather coverage are
+                automatically excluded from safe recommendations—ensuring speed never overrides
+                driver and cargo safety.
               </p>
+              <div className={styles.guardrailTags}>
+                <span>Zero Silent Downgrades</span>
+                <span>Missing Data = Unknown</span>
+              </div>
             </div>
           </div>
         </div>
