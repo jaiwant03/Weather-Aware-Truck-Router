@@ -23,16 +23,19 @@
 }
 
 .leftImageWrap {
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  border: 1px solid rgba(250, 251, 248, 0.18);
-  box-shadow: var(--shadow-lg);
+  position: relative;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
 }
 
 .leftImage {
   width: 100%;
-  height: 280px;
+  height: 300px;
   object-fit: cover;
+  -webkit-mask-image: radial-gradient(ellipse 86% 82% at 50% 50%, #000 48%, transparent 96%);
+  mask-image: radial-gradient(ellipse 86% 82% at 50% 50%, #000 48%, transparent 96%);
 }
 
 .leftTitle {

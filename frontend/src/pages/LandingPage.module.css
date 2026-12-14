@@ -217,17 +217,18 @@
 
 .heroImageFrame {
   position: relative;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--border-light);
-  background: var(--bg-surface);
+  overflow: visible;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .heroImg {
   width: 100%;
-  height: 480px;
+  height: 500px;
   object-fit: cover;
+  -webkit-mask-image: radial-gradient(ellipse 86% 84% at 52% 50%, #000 55%, transparent 98%);
+  mask-image: radial-gradient(ellipse 86% 84% at 52% 50%, #000 55%, transparent 98%);
 }
 
 .heroRouteSvg {
