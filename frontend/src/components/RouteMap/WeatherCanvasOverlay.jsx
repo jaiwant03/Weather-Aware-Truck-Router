@@ -8,22 +8,29 @@ function drawWindArrow(ctx, x, y, angleRad, length, alpha, speedRatio) {
   ctx.globalAlpha = alpha;
 
   const strokeColor = speedRatio > 0.6 ? '#0369a1' : '#087F78';
-  ctx.strokeStyle = strokeColor;
-  ctx.fillStyle = strokeColor;
-  ctx.lineWidth = speedRatio > 0.6 ? 2.1 : 1.7;
   ctx.lineCap = 'round';
 
-  // Sleek slightly curved streamline
+  // Subtle white halo for contrast over bright roads
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = speedRatio > 0.6 ? 4.4 : 3.8;
   ctx.beginPath();
   ctx.moveTo(-length * 0.55, 0);
-  ctx.quadraticCurveTo(0, -3, length * 0.45, 0);
+  ctx.quadraticCurveTo(0, -4.5, length * 0.45, 0);
   ctx.stroke();
 
-  // Crisp directional arrowhead
+  ctx.strokeStyle = strokeColor;
+  ctx.fillStyle = strokeColor;
+  ctx.lineWidth = speedRatio > 0.6 ? 2.9 : 2.4;
+
   ctx.beginPath();
-  ctx.moveTo(length * 0.45 + 4, 0);
-  ctx.lineTo(length * 0.45 - 3, -3.2);
-  ctx.lineTo(length * 0.45 - 3, 3.2);
+  ctx.moveTo(-length * 0.55, 0);
+  ctx.quadraticCurveTo(0, -4.5, length * 0.45, 0);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(length * 0.45 + 6, 0);
+  ctx.lineTo(length * 0.45 - 4, -4.8);
+  ctx.lineTo(length * 0.45 - 4, 4.8);
   ctx.closePath();
   ctx.fill();
 
@@ -58,7 +65,7 @@ function drawSnowflake(ctx, x, y, radius, alpha, rotation) {
   ctx.globalAlpha = alpha;
 
   ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 3.0;
   ctx.lineCap = 'round';
   for (let i = 0; i < 3; i += 1) {
     const a = (i * Math.PI) / 3;
@@ -71,7 +78,7 @@ function drawSnowflake(ctx, x, y, radius, alpha, rotation) {
   }
 
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 1.9;
   for (let i = 0; i < 3; i += 1) {
     const a = (i * Math.PI) / 3;
     const dx = Math.cos(a) * radius;
@@ -160,7 +167,7 @@ export default function WeatherCanvasOverlay({
 
         for (let p = 0; p < count; p += 1) {
           const spreadAngle = ((p / count) * Math.PI * 2) + idx * 0.7;
-          const radiusPx = 10 + (p % 3) * 9;
+          const radiusPx = 16 + (p % 3) * 12;
           emitters.push({
             coords,
             offsetX: Math.cos(spreadAngle) * radiusPx,
@@ -182,11 +189,11 @@ export default function WeatherCanvasOverlay({
         for (let p = 0; p < count; p += 1) {
           emitters.push({
             coords,
-            offsetX: ((p - (count - 1) / 2) * 8) + ((idx % 2) * 3),
-            offsetY: -18 + (p % 3) * 5,
+            offsetX: ((p - (count - 1) / 2) * 11) + ((idx % 2) * 4),
+            offsetY: -22 + (p % 3) * 7,
             phase: (p / count + idx * 0.19) % 1,
             speed,
-            size: rain >= 0.25 ? 4.2 : 3.4,
+            size: rain >= 0.25 ? 7.0 : 5.8,
           });
         }
       } else if (weatherMode === 'snow') {
@@ -199,11 +206,11 @@ export default function WeatherCanvasOverlay({
         for (let p = 0; p < count; p += 1) {
           emitters.push({
             coords,
-            offsetX: (p - (count - 1) / 2) * 9,
-            offsetY: -18 + (p % 3) * 6,
+            offsetX: (p - (count - 1) / 2) * 12,
+            offsetY: -22 + (p % 3) * 7,
             phase: (p / count + idx * 0.23) % 1,
             speed,
-            radius: snow >= 1.0 ? 5.2 : 4.4,
+            radius: snow >= 1.0 ? 8.8 : 7.5,
           });
         }
       }
@@ -237,18 +244,18 @@ export default function WeatherCanvasOverlay({
         const alpha = prefersReduced ? 0.85 : Math.sin(t * Math.PI) * 0.9;
 
         if (weatherMode === 'wind') {
-          const travelDist = 34 * (t - 0.5);
+          const travelDist = 42 * (t - 0.5);
           const x = pt.x + em.offsetX + Math.cos(em.angle) * travelDist;
           const y = pt.y + em.offsetY + Math.sin(em.angle) * travelDist;
-          drawWindArrow(ctx, x, y, em.angle, 16 + em.speedRatio * 8, alpha, em.speedRatio);
+          drawWindArrow(ctx, x, y, em.angle, 26 + em.speedRatio * 12, alpha, em.speedRatio);
         } else if (weatherMode === 'rain') {
-          const fallDist = t * 34;
-          const x = pt.x + em.offsetX - t * 5;
+          const fallDist = t * 44;
+          const x = pt.x + em.offsetX - t * 6;
           const y = pt.y + em.offsetY + fallDist;
           drawRaindrop(ctx, x, y, em.size, alpha);
         } else if (weatherMode === 'snow') {
-          const fallDist = t * 32;
-          const driftX = Math.sin(t * Math.PI * 2 + em.phase * 6) * 7;
+          const fallDist = t * 42;
+          const driftX = Math.sin(t * Math.PI * 2 + em.phase * 6) * 9;
           const x = pt.x + em.offsetX + driftX;
           const y = pt.y + em.offsetY + fallDist;
           drawSnowflake(ctx, x, y, em.radius, alpha, t * Math.PI);
