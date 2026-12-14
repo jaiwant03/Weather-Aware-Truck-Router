@@ -7,7 +7,6 @@ import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import DashboardPage from './pages/DashboardPage';
 import PlannerPage from './pages/PlannerPage';
-import RouteAnalysisPage from './pages/RouteAnalysisPage';
 import WeatherIntelligencePage from './pages/WeatherIntelligencePage';
 import JourneyDetailPage from './pages/JourneyDetailPage';
 import HistoryPage from './pages/HistoryPage';
@@ -25,7 +24,7 @@ export default function App() {
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/planner" element={<PlannerPage />} />
-          <Route path="/analysis" element={<RouteAnalysisPage />} />
+          <Route path="/analysis" element={<Navigate to="/history" replace />} />
           <Route path="/weather" element={<WeatherIntelligencePage />} />
           <Route path="/journeys/:id" element={<JourneyDetailPage />} />
           <Route path="/history" element={<HistoryPage />} />
