@@ -18,7 +18,10 @@ export default function SplashIntro() {
   useEffect(() => {
     if (!visible) return undefined;
     const exitTimer = setTimeout(() => setExiting(true), 4500);
-    const hideTimer = setTimeout(() => setVisible(false), 5000);
+    const hideTimer = setTimeout(() => {
+      setVisible(false);
+      window.dispatchEvent(new Event('haulwise:intro-done'));
+    }, 5000);
     return () => {
       clearTimeout(exitTimer);
       clearTimeout(hideTimer);
@@ -27,7 +30,10 @@ export default function SplashIntro() {
 
   const handleSkip = () => {
     setExiting(true);
-    setTimeout(() => setVisible(false), 300);
+    setTimeout(() => {
+      setVisible(false);
+      window.dispatchEvent(new Event('haulwise:intro-done'));
+    }, 300);
   };
 
   if (!visible) return null;

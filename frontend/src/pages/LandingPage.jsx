@@ -131,6 +131,21 @@ const STEPS = [
 export default function LandingPage() {
   const { isAuthenticated } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [heroActive, setHeroActive] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return !document.querySelector('[aria-label="HaulWise brand introduction"]');
+  });
+
+  useEffect(() => {
+    if (heroActive) return undefined;
+    const onDone = () => setHeroActive(true);
+    window.addEventListener('haulwise:intro-done', onDone);
+    const fallback = setTimeout(() => setHeroActive(true), 5200);
+    return () => {
+      window.removeEventListener('haulwise:intro-done', onDone);
+      clearTimeout(fallback);
+    };
+  }, [heroActive]);
 
   return (
     <div className={styles.page}>
@@ -205,16 +220,22 @@ export default function LandingPage() {
               <span>Commercial Fleet Weather Intelligence</span>
             </div>
 
-            <h1 className={styles.heroTitle}>
-              Every Journey Deserves a <span>Safer Route.</span>
+            <h1 className={`${styles.heroTitle} ${heroActive ? styles.heroAnimate : ''}`}>
+              <span className={`${styles.heroLine} ${styles.line1}`}>Every Journey</span>
+              <span className={`${styles.heroLine} ${styles.line2}`}>
+                Deserves a <span className={styles.heroAccent}>Safer</span>
+              </span>
+              <span className={`${styles.heroLine} ${styles.line3}`}>
+                <span className={styles.heroAccent}>Route.</span>
+              </span>
             </h1>
 
-            <p className={styles.heroDesc}>
+            <p className={`${styles.heroDesc} ${heroActive ? styles.heroDescAnimate : ''}`}>
               Plan smarter truck journeys with intelligent weather analysis, predictive route risks
               and real-time safety insights.
             </p>
 
-            <div className={styles.heroCtas}>
+            <div className={`${styles.heroCtas} ${heroActive ? styles.heroCtasAnimate : ''}`}>
               <Link to="/planner" className={styles.heroPrimaryCta}>
                 <span>Plan Your Journey</span>
                 <ArrowRight size={17} />
