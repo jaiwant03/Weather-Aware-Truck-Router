@@ -84,10 +84,14 @@ export function classifyCheckpointClient(windMph, rainInHr, snowInHr, loadWeight
  * Compute normalized weather intensity (0..1) from real measurements for Mapbox heatmap.
  */
 export function computeWeatherIntensity(windMph, rainInHr, snowInHr) {
-  const wNorm = windMph != null ? Math.min(1, windMph / 60) : 0;
-  const rNorm = rainInHr != null ? Math.min(1, rainInHr / 1.1) : 0;
-  const sNorm = snowInHr != null ? Math.min(1, snowInHr / 3.2) : 0;
-  return Math.max(wNorm, rNorm, sNorm);
+  if (windMph == null && rainInHr == null && snowInHr == null) {
+    return 0;
+  }
+  const wNorm = windMph != null ? Math.min(1, windMph / 55) : 0;
+  const rNorm = rainInHr != null ? Math.min(1, rainInHr / 1.0) : 0;
+  const sNorm = snowInHr != null ? Math.min(1, snowInHr / 3.0) : 0;
+  // Minimum 0.18 floor when valid measurements exist so calm/low conditions remain visible on the heatmap
+  return Math.max(0.18, wNorm, rNorm, sNorm);
 }
 
 /**
