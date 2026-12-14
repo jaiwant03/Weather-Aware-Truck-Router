@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Route as RouteIcon,
+  BarChart3,
   CloudSun,
   History,
   Settings,
@@ -19,6 +20,7 @@ import styles from './AppShell.module.css';
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/planner', label: 'Route Planner', icon: RouteIcon },
+  { to: '/analysis', label: 'Route Analysis', icon: BarChart3 },
   { to: '/weather', label: 'Weather Intelligence', icon: CloudSun },
   { to: '/history', label: 'Journey History', icon: History },
   { to: '/settings', label: 'Settings', icon: Settings },
