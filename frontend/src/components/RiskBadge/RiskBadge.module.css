@@ -1,0 +1,56 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  border-radius: 9999px;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.sm {
+  font-size: 11px;
+  padding: 2px 8px;
+}
+
+.md {
+  font-size: 12px;
+  padding: 3px 10px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.low {
+  background-color: var(--risk-low-bg);
+  color: var(--risk-low-text);
+}
+
+.moderate {
+  background-color: var(--risk-moderate-bg);
+  color: var(--risk-moderate-text);
+}
+
+.high {
+  background-color: var(--risk-high-bg);
+  color: var(--risk-high-text);
+}
+
+.severe {
+  background-color: var(--risk-severe-bg);
+  color: var(--risk-severe-text);
+}
+
+.no_travel {
+  background-color: var(--risk-no-travel-bg);
+  color: var(--risk-no-travel-text);
+}
+
+.unknown {
+  background-color: var(--risk-unknown-bg);
+  color: var(--risk-unknown-text);
+}
