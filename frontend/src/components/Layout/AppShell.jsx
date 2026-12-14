@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -10,10 +10,10 @@ import {
   Menu,
   X,
   LogOut,
+  ShieldCheck,
 } from 'lucide-react';
 import BrandLogo from '../BrandLogo/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
-import { fetchHealth } from '../../api/client';
 import styles from './AppShell.module.css';
 
 const NAV_ITEMS = [
@@ -29,23 +29,6 @@ export default function AppShell({ children, title, subtitle }) {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [health, setHealth] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    fetchHealth()
-      .then((res) => {
-        if (active) setHealth(res);
-      })
-      .catch(() => {
-        if (active) setHealth({ status: 'offline' });
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const isHealthy = health?.status === 'healthy';
 
   const handleLogout = async () => {
     await logout();
@@ -94,19 +77,18 @@ export default function AppShell({ children, title, subtitle }) {
         </nav>
 
         <div className={styles.sidebarFooter}>
-          <div className={styles.statusPill}>
-            <span
-              className={`${styles.statusDot} ${
-                isHealthy ? styles.statusOnline : styles.statusDegraded
-              }`}
-            />
-            <span>
-              {health === null
-                ? 'Checking API...'
-                : isHealthy
-                ? 'API & MongoDB Online'
-                : 'API Degraded / Offline'}
-            </span>
+          <div className={styles.sidebarBrandCard}>
+            <div className={styles.sidebarBrandTop}>
+              <BrandLogo size="sm" iconOnly />
+              <div>
+                <strong>HaulWise Dispatch</strong>
+                <span>Every Mile. Smarter. Safer.</span>
+              </div>
+            </div>
+            <div className={styles.sidebarBrandBadge}>
+              <ShieldCheck size={14} />
+              <span>Safety-First Weather Routing</span>
+            </div>
           </div>
 
           {isAuthenticated ? (

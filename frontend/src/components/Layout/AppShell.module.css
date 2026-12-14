@@ -68,38 +68,53 @@
 }
 
 .sidebarFooter {
-  padding: 16px 14px;
+  padding: 14px;
   border-top: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sidebarBrandCard {
+  background: linear-gradient(145deg, rgba(8, 127, 120, 0.08), rgba(155, 203, 85, 0.14));
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 14px 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.statusPill {
+.sidebarBrandTop {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  gap: 10px;
+}
+
+.sidebarBrandTop strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
   color: var(--text-primary);
 }
 
-.statusDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
+.sidebarBrandTop span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-secondary);
 }
 
-.statusOnline {
-  background: var(--risk-low);
-}
-
-.statusDegraded {
-  background: var(--risk-moderate);
+.sidebarBrandBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-primary);
+  background: var(--bg-surface);
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-light);
 }
 
 .logoutBtn {
