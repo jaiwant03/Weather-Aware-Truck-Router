@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, ArrowRight } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo/BrandLogo';
 import { useAuth } from '../context/AuthContext';
@@ -9,7 +9,6 @@ import styles from './AuthPages.module.css';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,7 +28,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login({ email: email.trim(), password, rememberMe });
-      navigate(location.state?.from || '/dashboard', { replace: true });
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(extractApiError(err, 'Invalid email or password.'));
     } finally {
