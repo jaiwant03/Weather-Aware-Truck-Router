@@ -131,10 +131,32 @@ const STEPS = [
 export default function LandingPage() {
   const { isAuthenticated } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
   const [heroActive, setHeroActive] = useState(() => {
     if (typeof window === 'undefined') return true;
     return !document.querySelector('[aria-label="HaulWise brand introduction"]');
   });
+
+  useEffect(() => {
+    const sectionIds = ['home', 'features', 'how-it-works', 'safety-intelligence', 'about'];
+    const handleScroll = () => {
+      const offset = 130;
+      let current = 'home';
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el) {
+          const top = el.getBoundingClientRect().top;
+          if (top <= offset) {
+            current = id;
+          }
+        }
+      }
+      setActiveSection(current);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
     if (heroActive) return undefined;
@@ -157,11 +179,22 @@ export default function LandingPage() {
           </a>
 
           <nav className={styles.navLinks} aria-label="Landing Navigation">
-            <a href="#home">Home</a>
-            <a href="#features">Features</a>
-            <a href="#how-it-works">How It Works</a>
-            <a href="#safety-intelligence">Safety Intelligence</a>
-            <a href="#about">About</a>
+            {[
+              { id: 'home', label: 'Home' },
+              { id: 'features', label: 'Features' },
+              { id: 'how-it-works', label: 'How It Works' },
+              { id: 'safety-intelligence', label: 'Safety Intelligence' },
+              { id: 'about', label: 'About' },
+            ].map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={() => setActiveSection(item.id)}
+                className={activeSection === item.id ? styles.navLinkActive : ''}
+              >
+                {item.label}
+              </a>
+            ))}
           </nav>
 
           <div className={styles.navActions}>
@@ -332,7 +365,9 @@ export default function LandingPage() {
         <div className={styles.container}>
           <div className={styles.sectionHead}>
             <span className={styles.sectionEyebrow}>Capabilities</span>
-            <h2>Built for Safety-First Freight Dispatch</h2>
+            <h2>
+              Built for <span className={styles.headingAccent}>Safety-First</span> Freight Dispatch
+            </h2>
             <p>
               Every corridor is evaluated across real road geometry, arrival-matched weather, and
               commercial truck load physics.
@@ -343,7 +378,10 @@ export default function LandingPage() {
           <div className={styles.featureSplit}>
             <div className={styles.featureText}>
               <span className={styles.featureTag}>01 · Smart Route Discovery</span>
-              <h3>Compare up to three genuine highway alternatives</h3>
+              <h3>
+                Compare up to three <span className={styles.headingAccent}>genuine highway</span>{' '}
+                alternatives
+              </h3>
               <p>
                 HaulWise queries Mapbox Directions for alternative routes and discovers distinct
                 highway corridors when fewer alternatives are returned—never duplicating or
@@ -387,7 +425,10 @@ export default function LandingPage() {
           <div className={`${styles.featureSplit} ${styles.featureReversed}`}>
             <div className={styles.featureText}>
               <span className={styles.featureTag}>02 &amp; 04 · Weather &amp; Checkpoint Forecasting</span>
-              <h3>Arrival-matched weather at every 10, 25, or 50 miles</h3>
+              <h3>
+                Arrival-matched weather at every{' '}
+                <span className={styles.headingAccent}>10, 25, or 50 miles</span>
+              </h3>
               <p>
                 Instead of checking current weather at the origin, HaulWise computes each
                 checkpoint’s cumulative travel duration and matches Open-Meteo hourly wind,
@@ -434,7 +475,10 @@ export default function LandingPage() {
           <div className={styles.featureSplit}>
             <div className={styles.featureText}>
               <span className={styles.featureTag}>03, 05 &amp; 06 · Load-Aware Maps &amp; Recommendations</span>
-              <h3>Interactive corridor heatmaps &amp; safety-first ranking</h3>
+              <h3>
+                Interactive corridor heatmaps &amp;{' '}
+                <span className={styles.headingAccent}>safety-first ranking</span>
+              </h3>
               <p>
                 Explore Wind, Rain, Snow, and Combined Risk layers across a 0–48 hour forecast
                 slider. Heavy loads trigger stricter wind thresholds so unsafe routes are never
@@ -470,7 +514,9 @@ export default function LandingPage() {
         <div className={styles.container}>
           <div className={styles.sectionHead}>
             <span className={styles.sectionEyebrow}>Workflow</span>
-            <h2>How HaulWise Evaluates Every Mile</h2>
+            <h2>
+              How HaulWise Evaluates <span className={styles.headingAccent}>Every Mile</span>
+            </h2>
           </div>
 
           <div className={styles.stepsTrack}>
