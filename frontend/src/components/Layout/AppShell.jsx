@@ -31,8 +31,8 @@ export default function AppShell({ children, title, subtitle }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLogout = async () => {
+    navigate('/', { replace: true });
     await logout();
-    navigate('/');
   };
 
   return (

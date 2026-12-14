@@ -58,8 +58,8 @@ export default function SettingsPage() {
   };
 
   const handleLogout = async () => {
+    navigate('/', { replace: true });
     await logout();
-    navigate('/');
   };
 
   const weightNum = Number(loadWeight) || 0;
