@@ -58,9 +58,16 @@
 
 .mapFrame {
   position: relative;
-  height: 440px;
+  height: 480px;
   width: 100%;
-  background: #e2e8f0;
+  background: var(--bg-secondary);
+}
+
+/* Keep Mapbox logo unobtrusive while preserving legally required attribution */
+.mapFrame :global(.mapboxgl-ctrl-logo) {
+  opacity: 0.55;
+  transform: scale(0.82);
+  transform-origin: bottom left;
 }
 
 .mapCanvas {

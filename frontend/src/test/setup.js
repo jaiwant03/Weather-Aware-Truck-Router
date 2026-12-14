@@ -16,16 +16,20 @@ vi.mock('mapbox-gl', () => ({
       addControl() {}
       on() {}
       remove() {}
+      resize() {}
       getSource() {}
       addSource() {}
       addLayer() {}
       setLayoutProperty() {}
+      setPaintProperty() {}
       fitBounds() {}
       getCanvas() {
         return { style: {} };
       }
     },
     NavigationControl: class MockNav {},
+    FullscreenControl: class MockFullscreen {},
+    AttributionControl: class MockAttribution {},
     LngLatBounds: class MockBounds {
       extend() {
         return this;

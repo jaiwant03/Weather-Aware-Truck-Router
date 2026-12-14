@@ -134,7 +134,7 @@ describe('RouteMap rendering', () => {
         onSelectRoute={vi.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: /weather heatmap/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /heatmap/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /risk corridor/i })).toBeInTheDocument();
   });
 });

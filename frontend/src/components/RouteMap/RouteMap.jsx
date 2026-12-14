@@ -1,7 +1,15 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { Layers, AlertTriangle, MapPin, X } from 'lucide-react';
+import {
+  Layers,
+  AlertTriangle,
+  MapPin,
+  X,
+  Maximize2,
+  RotateCcw,
+  Eye,
+} from 'lucide-react';
 import RiskBadge from '../RiskBadge/RiskBadge';
 import {
   computeWeatherIntensity,
@@ -18,36 +26,36 @@ const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN || '';
 const HEATMAP_RAMPS = {
   combined: [
     'interpolate', ['linear'], ['heatmap-density'],
-    0, 'rgba(16, 185, 129, 0)',
-    0.08, 'rgba(16, 185, 129, 0.38)',
-    0.25, 'rgba(16, 185, 129, 0.65)',
-    0.48, 'rgba(245, 158, 11, 0.78)',
-    0.72, 'rgba(249, 115, 22, 0.88)',
-    1, 'rgba(239, 68, 68, 0.95)',
+    0, 'rgba(38, 155, 104, 0)',
+    0.08, 'rgba(38, 155, 104, 0.45)',
+    0.28, 'rgba(38, 155, 104, 0.72)',
+    0.50, 'rgba(229, 180, 67, 0.85)',
+    0.74, 'rgba(237, 146, 61, 0.92)',
+    1, 'rgba(222, 89, 89, 0.96)',
   ],
   wind: [
     'interpolate', ['linear'], ['heatmap-density'],
-    0, 'rgba(14, 165, 233, 0)',
-    0.08, 'rgba(56, 189, 248, 0.42)',
-    0.3, 'rgba(14, 165, 233, 0.70)',
-    0.6, 'rgba(245, 158, 11, 0.85)',
-    1, 'rgba(239, 68, 68, 0.95)',
+    0, 'rgba(8, 127, 120, 0)',
+    0.08, 'rgba(56, 189, 248, 0.48)',
+    0.3, 'rgba(14, 165, 233, 0.76)',
+    0.6, 'rgba(229, 180, 67, 0.88)',
+    1, 'rgba(222, 89, 89, 0.96)',
   ],
   rain: [
     'interpolate', ['linear'], ['heatmap-density'],
     0, 'rgba(59, 130, 246, 0)',
-    0.08, 'rgba(96, 165, 250, 0.45)',
-    0.3, 'rgba(37, 99, 235, 0.75)',
-    0.65, 'rgba(79, 70, 229, 0.88)',
-    1, 'rgba(220, 38, 38, 0.95)',
+    0.08, 'rgba(96, 165, 250, 0.50)',
+    0.3, 'rgba(37, 99, 235, 0.78)',
+    0.65, 'rgba(79, 70, 229, 0.90)',
+    1, 'rgba(168, 44, 57, 0.96)',
   ],
   snow: [
     'interpolate', ['linear'], ['heatmap-density'],
     0, 'rgba(103, 232, 249, 0)',
-    0.08, 'rgba(103, 232, 249, 0.45)',
-    0.3, 'rgba(129, 140, 248, 0.75)',
-    0.65, 'rgba(124, 58, 237, 0.88)',
-    1, 'rgba(190, 18, 60, 0.95)',
+    0.08, 'rgba(103, 232, 249, 0.50)',
+    0.3, 'rgba(129, 140, 248, 0.78)',
+    0.65, 'rgba(124, 58, 237, 0.90)',
+    1, 'rgba(168, 44, 57, 0.96)',
   ],
 };
 
@@ -73,6 +81,7 @@ function buildCheckpointGeoJson(route, referenceTime, forecastHour, loadWeightLb
         checkpoint_type: cp.checkpoint_type,
         distance_miles: cp.distance_from_origin_miles,
         arrival_time: cp.estimated_arrival_time,
+        temperature_f: w.temperature_f ?? null,
         base_weather_risk: w.base_weather_risk || 'UNKNOWN',
         overall_risk: w.overall_risk,
         risk_reason: w.risk_reason || '',
@@ -99,12 +108,12 @@ function buildEndpointsGeoJson(route) {
       {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: first.coordinates || [first.longitude, first.latitude] },
-        properties: { role: 'ORIGIN', label: 'O', color: '#0f172a' },
+        properties: { role: 'ORIGIN', label: 'O', color: '#087F78' },
       },
       {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: last.coordinates || [last.longitude, last.latitude] },
-        properties: { role: 'DESTINATION', label: 'D', color: '#1d4ed8' },
+        properties: { role: 'DESTINATION', label: 'D', color: '#172421' },
       },
     ],
   };
@@ -155,10 +164,14 @@ export default function RouteMap({
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const onSelectRouteRef = useRef(onSelectRoute);
+  onSelectRouteRef.current = onSelectRoute;
+
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState(null);
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [showRiskCorridor, setShowRiskCorridor] = useState(true);
+  const [showCheckpoints, setShowCheckpoints] = useState(true);
   const [selectedCheckpoint, setSelectedCheckpoint] = useState(null);
 
   const refIso = referenceTime || departureTime;
@@ -168,7 +181,27 @@ export default function RouteMap({
     [routes, selectedRouteId]
   );
 
-  // Initialize Mapbox GL JS once (never recreated on slider changes)
+  const fitBoundsToCoords = useCallback((coordsList) => {
+    const map = mapRef.current;
+    if (!map || !coordsList.length) return;
+    const bounds = coordsList.reduce(
+      (b, c) => b.extend(c),
+      new mapboxgl.LngLatBounds(coordsList[0], coordsList[0])
+    );
+    map.fitBounds(bounds, { padding: 52, duration: 500 });
+  }, []);
+
+  const handleFitAllRoutes = useCallback(() => {
+    const allCoords = routes.flatMap((r) => r?.geometry?.coordinates || []);
+    fitBoundsToCoords(allCoords);
+  }, [routes, fitBoundsToCoords]);
+
+  const handleResetSelectedView = useCallback(() => {
+    const coords = selectedRoute?.geometry?.coordinates || [];
+    fitBoundsToCoords(coords);
+  }, [selectedRoute, fitBoundsToCoords]);
+
+  // Initialize Mapbox GL JS once with bright Streets style & compact attribution
   useEffect(() => {
     if (!MAPBOX_TOKEN) {
       setMapError(
@@ -178,16 +211,21 @@ export default function RouteMap({
     }
     if (!containerRef.current || mapRef.current) return;
 
+    let resizeObserver = null;
+
     try {
       mapboxgl.accessToken = MAPBOX_TOKEN;
       const map = new mapboxgl.Map({
         container: containerRef.current,
-        style: 'mapbox://styles/mapbox/light-v11',
+        style: 'mapbox://styles/mapbox/streets-v12',
         center: [-96.5, 39.5],
-        zoom: 3.8,
+        zoom: 4,
+        attributionControl: false,
       });
 
-      map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+      map.addControl(new mapboxgl.AttributionControl({ compact: true }), 'bottom-right');
+      map.addControl(new mapboxgl.NavigationControl({ showCompass: true }), 'top-right');
+      map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
 
       map.on('load', () => {
         setMapReady(true);
@@ -199,12 +237,24 @@ export default function RouteMap({
         }
       });
 
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          if (mapRef.current) {
+            mapRef.current.resize();
+          }
+        });
+        resizeObserver.observe(containerRef.current);
+      }
+
       mapRef.current = map;
     } catch (err) {
       setMapError(`Unable to initialize Mapbox GL JS: ${err.message}`);
     }
 
     return () => {
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      }
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
@@ -213,7 +263,7 @@ export default function RouteMap({
     };
   }, []);
 
-  // Update GeoJSON sources & layers cleanly
+  // Update GeoJSON sources & layers cleanly without recreating the map
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !routes.length) return;
@@ -241,9 +291,23 @@ export default function RouteMap({
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
           'line-color': ['get', 'color'],
-          'line-width': ['case', ['==', ['get', 'is_selected'], 1], 7, 4],
-          'line-opacity': ['case', ['==', ['get', 'is_selected'], 1], 0.92, 0.65],
+          'line-width': ['case', ['==', ['get', 'is_selected'], 1], 8, 4.5],
+          'line-opacity': ['case', ['==', ['get', 'is_selected'], 1], 0.96, 0.72],
         },
+      });
+
+      map.on('click', 'routes-base-layer', (e) => {
+        const rid = e.features?.[0]?.properties?.route_id;
+        if (rid && onSelectRouteRef.current) {
+          setSelectedCheckpoint(null);
+          onSelectRouteRef.current(rid);
+        }
+      });
+      map.on('mouseenter', 'routes-base-layer', () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', 'routes-base-layer', () => {
+        map.getCanvas().style.cursor = '';
       });
     }
 
@@ -293,9 +357,9 @@ export default function RouteMap({
         source: 'checkpoints-source',
         paint: {
           'heatmap-weight': ['coalesce', ['get', 'intensity'], 0],
-          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 1.3, 9, 2.1],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 1.4, 9, 2.2],
           'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 24, 8, 40, 12, 60],
-          'heatmap-opacity': 0.8,
+          'heatmap-opacity': 0.82,
           'heatmap-color': HEATMAP_RAMPS[weatherMode] || HEATMAP_RAMPS.combined,
         },
       });
@@ -305,7 +369,7 @@ export default function RouteMap({
         type: 'circle',
         source: 'checkpoints-source',
         paint: {
-          'circle-radius': ['case', ['==', ['get', 'checkpoint_type'], 'INTERVAL'], 5.5, 7],
+          'circle-radius': ['case', ['==', ['get', 'checkpoint_type'], 'INTERVAL'], 6, 7.5],
           'circle-color': ['get', 'risk_color'],
           'circle-stroke-width': 2,
           'circle-stroke-color': '#ffffff',
@@ -335,13 +399,17 @@ export default function RouteMap({
       'visibility',
       showHeatmap ? 'visible' : 'none'
     );
+    map.setLayoutProperty(
+      'checkpoints-circle-layer',
+      'visibility',
+      showCheckpoints ? 'visible' : 'none'
+    );
     map.setPaintProperty(
       'weather-heatmap-layer',
       'heatmap-color',
       HEATMAP_RAMPS[weatherMode] || HEATMAP_RAMPS.combined
     );
 
-    // Distinct Origin & Destination markers
     const endpointsData = buildEndpointsGeoJson(selectedRoute);
     if (map.getSource('endpoints-source')) {
       map.getSource('endpoints-source').setData(endpointsData);
@@ -352,7 +420,7 @@ export default function RouteMap({
         type: 'circle',
         source: 'endpoints-source',
         paint: {
-          'circle-radius': 10,
+          'circle-radius': 11,
           'circle-color': ['get', 'color'],
           'circle-stroke-width': 2.5,
           'circle-stroke-color': '#ffffff',
@@ -372,13 +440,7 @@ export default function RouteMap({
     }
 
     const coords = selectedRoute?.geometry?.coordinates || [];
-    if (coords.length > 1) {
-      const bounds = coords.reduce(
-        (b, c) => b.extend(c),
-        new mapboxgl.LngLatBounds(coords[0], coords[0])
-      );
-      map.fitBounds(bounds, { padding: 48, duration: 500 });
-    }
+    fitBoundsToCoords(coords);
   }, [
     mapReady,
     routes,
@@ -390,6 +452,8 @@ export default function RouteMap({
     weatherMode,
     showHeatmap,
     showRiskCorridor,
+    showCheckpoints,
+    fitBoundsToCoords,
   ]);
 
   return (
@@ -425,7 +489,7 @@ export default function RouteMap({
             onClick={() => setShowHeatmap((v) => !v)}
           >
             <Layers size={14} />
-            <span>Weather Heatmap</span>
+            <span>Heatmap</span>
           </button>
           <button
             type="button"
@@ -433,6 +497,32 @@ export default function RouteMap({
             onClick={() => setShowRiskCorridor((v) => !v)}
           >
             <span>Risk Corridor</span>
+          </button>
+          <button
+            type="button"
+            className={`${styles.toggleBtn} ${showCheckpoints ? styles.toggleBtnActive : ''}`}
+            onClick={() => setShowCheckpoints((v) => !v)}
+          >
+            <Eye size={14} />
+            <span>Checkpoints</span>
+          </button>
+          <button
+            type="button"
+            className={styles.toggleBtn}
+            onClick={handleFitAllRoutes}
+            title="Fit all routes to map"
+          >
+            <Maximize2 size={14} />
+            <span>Fit All</span>
+          </button>
+          <button
+            type="button"
+            className={styles.toggleBtn}
+            onClick={handleResetSelectedView}
+            title="Reset map view to selected route"
+          >
+            <RotateCcw size={14} />
+            <span>Reset</span>
           </button>
         </div>
       </div>
@@ -449,7 +539,7 @@ export default function RouteMap({
         ) : (
           <>
             {!mapReady && (
-              <div className={styles.loadingOverlay}>Loading interactive Mapbox corridor...</div>
+              <div className={styles.loadingOverlay}>Loading interactive navigation map...</div>
             )}
             <div ref={containerRef} className={styles.mapCanvas} />
           </>
@@ -479,6 +569,8 @@ export default function RouteMap({
                 <span>{formatDateTime(selectedCheckpoint.arrival_time)}</span>
                 <span>Distance:</span>
                 <span className="mono">{Number(selectedCheckpoint.distance_miles).toFixed(1)} mi</span>
+                <span>Temperature:</span>
+                <span className="mono">{formatNumber(selectedCheckpoint.temperature_f, 1, '°F')}</span>
                 <span>Wind:</span>
                 <span className="mono">{formatNumber(selectedCheckpoint.wind_mph, 1, 'mph')}</span>
                 <span>Rain:</span>
@@ -515,7 +607,7 @@ export default function RouteMap({
         <span>|</span>
         <span>O = Origin, D = Destination, ● = Checkpoints</span>
         <span>|</span>
-        <span>Inner Line = Risk Corridor (Green=Low, Yellow=Mod, Orange=High, Red=Severe, Dark Red=No Travel)</span>
+        <span>Risk: Green=Low, Yellow=Mod, Orange=High, Red=Severe, Dark Red=No Travel</span>
       </div>
     </section>
   );
