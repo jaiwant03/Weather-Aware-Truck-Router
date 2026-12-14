@@ -61,7 +61,7 @@ def fetch_hourly_forecast(lat: float, lon: float, forecast_hours: int = 48) -> d
     """
     grid_lat = round(float(lat), 2)
     grid_lon = round(float(lon), 2)
-    cache_key = f"openmeteo:v1:{grid_lat}:{grid_lon}:{forecast_hours}"
+    cache_key = f"openmeteo:v2:{grid_lat}:{grid_lon}:{forecast_hours}"
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
@@ -69,7 +69,7 @@ def fetch_hourly_forecast(lat: float, lon: float, forecast_hours: int = 48) -> d
     params = {
         "latitude": grid_lat,
         "longitude": grid_lon,
-        "hourly": "wind_speed_10m,rain,snowfall,temperature_2m,weather_code",
+        "hourly": "wind_speed_10m,wind_direction_10m,rain,snowfall,temperature_2m,weather_code",
         "wind_speed_unit": "mph",
         "precipitation_unit": "mm",
         "temperature_unit": "fahrenheit",
@@ -97,6 +97,7 @@ def fetch_hourly_forecast(lat: float, lon: float, forecast_hours: int = 48) -> d
     hourly = data.get("hourly") or {}
     times = hourly.get("time") or []
     winds = hourly.get("wind_speed_10m") or []
+    wind_dirs = hourly.get("wind_direction_10m") or []
     rains = hourly.get("rain") or []
     snows = hourly.get("snowfall") or []
     temps = hourly.get("temperature_2m") or []
@@ -105,6 +106,7 @@ def fetch_hourly_forecast(lat: float, lon: float, forecast_hours: int = 48) -> d
     records = []
     for idx, t_str in enumerate(times):
         wind_val = winds[idx] if idx < len(winds) else None
+        wind_dir = wind_dirs[idx] if idx < len(wind_dirs) else None
         rain_mm = rains[idx] if idx < len(rains) else None
         snow_cm = snows[idx] if idx < len(snows) else None
         temp_f = temps[idx] if idx < len(temps) else None
@@ -114,6 +116,7 @@ def fetch_hourly_forecast(lat: float, lon: float, forecast_hours: int = 48) -> d
             {
                 "time": f"{t_str}:00Z" if len(t_str) == 16 else t_str,
                 "wind_mph": round(float(wind_val), 2) if wind_val is not None else None,
+                "wind_direction_deg": round(float(wind_dir), 1) if wind_dir is not None else None,
                 "rain_in_per_hr": round(float(rain_mm) / MM_PER_INCH, 4) if rain_mm is not None else None,
                 "snow_in_per_hr": round(float(snow_cm) / CM_PER_INCH, 4) if snow_cm is not None else None,
                 "temperature_f": round(float(temp_f), 1) if temp_f is not None else None,
@@ -197,6 +200,7 @@ def match_forecast_to_timestamp(
         "reason": None if has_core else "One or more weather parameters missing from provider.",
         "forecast_time": best_record["time"],
         "wind_mph": best_record.get("wind_mph"),
+        "wind_direction_deg": best_record.get("wind_direction_deg"),
         "rain_in_per_hr": best_record.get("rain_in_per_hr"),
         "snow_in_per_hr": best_record.get("snow_in_per_hr"),
         "temperature_f": best_record.get("temperature_f"),
