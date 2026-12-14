@@ -15,6 +15,42 @@ import styles from './RouteMap.module.css';
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN || '';
 
+const HEATMAP_RAMPS = {
+  combined: [
+    'interpolate', ['linear'], ['heatmap-density'],
+    0, 'rgba(16, 185, 129, 0)',
+    0.08, 'rgba(16, 185, 129, 0.38)',
+    0.25, 'rgba(16, 185, 129, 0.65)',
+    0.48, 'rgba(245, 158, 11, 0.78)',
+    0.72, 'rgba(249, 115, 22, 0.88)',
+    1, 'rgba(239, 68, 68, 0.95)',
+  ],
+  wind: [
+    'interpolate', ['linear'], ['heatmap-density'],
+    0, 'rgba(14, 165, 233, 0)',
+    0.08, 'rgba(56, 189, 248, 0.42)',
+    0.3, 'rgba(14, 165, 233, 0.70)',
+    0.6, 'rgba(245, 158, 11, 0.85)',
+    1, 'rgba(239, 68, 68, 0.95)',
+  ],
+  rain: [
+    'interpolate', ['linear'], ['heatmap-density'],
+    0, 'rgba(59, 130, 246, 0)',
+    0.08, 'rgba(96, 165, 250, 0.45)',
+    0.3, 'rgba(37, 99, 235, 0.75)',
+    0.65, 'rgba(79, 70, 229, 0.88)',
+    1, 'rgba(220, 38, 38, 0.95)',
+  ],
+  snow: [
+    'interpolate', ['linear'], ['heatmap-density'],
+    0, 'rgba(103, 232, 249, 0)',
+    0.08, 'rgba(103, 232, 249, 0.45)',
+    0.3, 'rgba(129, 140, 248, 0.75)',
+    0.65, 'rgba(124, 58, 237, 0.88)',
+    1, 'rgba(190, 18, 60, 0.95)',
+  ],
+};
+
 function buildCheckpointGeoJson(route, referenceTime, forecastHour, loadWeightLb, weatherMode) {
   if (!route) return { type: 'FeatureCollection', features: [] };
   const features = (route.checkpoints || []).map((cp) => {
@@ -260,23 +296,7 @@ export default function RouteMap({
           'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 1.3, 9, 2.1],
           'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 24, 8, 40, 12, 60],
           'heatmap-opacity': 0.8,
-          'heatmap-color': [
-            'interpolate',
-            ['linear'],
-            ['heatmap-density'],
-            0,
-            'rgba(16, 185, 129, 0)',
-            0.08,
-            'rgba(16, 185, 129, 0.38)',
-            0.25,
-            'rgba(16, 185, 129, 0.65)',
-            0.48,
-            'rgba(245, 158, 11, 0.78)',
-            0.72,
-            'rgba(249, 115, 22, 0.88)',
-            1,
-            'rgba(239, 68, 68, 0.95)',
-          ],
+          'heatmap-color': HEATMAP_RAMPS[weatherMode] || HEATMAP_RAMPS.combined,
         },
       });
 
@@ -314,6 +334,11 @@ export default function RouteMap({
       'weather-heatmap-layer',
       'visibility',
       showHeatmap ? 'visible' : 'none'
+    );
+    map.setPaintProperty(
+      'weather-heatmap-layer',
+      'heatmap-color',
+      HEATMAP_RAMPS[weatherMode] || HEATMAP_RAMPS.combined
     );
 
     // Distinct Origin & Destination markers

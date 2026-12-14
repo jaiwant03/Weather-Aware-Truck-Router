@@ -137,13 +137,16 @@ export function computeWeatherIntensity(windMph, rainInHr, snowInHr, mode = 'com
   const sNorm = snowInHr != null ? Math.min(1, snowInHr / 3.0) : null;
 
   if (mode === 'wind') {
-    return wNorm !== null ? Math.max(0.18, wNorm) : 0;
+    if (wNorm === null) return 0;
+    return wNorm > 0 ? Math.max(0.2, wNorm) : 0;
   }
   if (mode === 'rain') {
-    return rNorm !== null ? (rNorm > 0 ? Math.max(0.22, rNorm) : 0.12) : 0;
+    if (rNorm === null || rNorm <= 0) return 0;
+    return Math.max(0.25, rNorm);
   }
   if (mode === 'snow') {
-    return sNorm !== null ? (sNorm > 0 ? Math.max(0.22, sNorm) : 0.12) : 0;
+    if (sNorm === null || sNorm <= 0) return 0;
+    return Math.max(0.25, sNorm);
   }
 
   if (wNorm === null && rNorm === null && sNorm === null) {
