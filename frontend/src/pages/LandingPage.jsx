@@ -1,0 +1,516 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  CheckCircle2,
+  CloudRain,
+  Compass,
+  Layers,
+  MapPin,
+  Menu,
+  ShieldAlert,
+  ShieldCheck,
+  Snowflake,
+  Truck,
+  Wind,
+  X,
+} from 'lucide-react';
+import BrandLogo from '../components/BrandLogo/BrandLogo';
+import { useAuth } from '../context/AuthContext';
+import heroTruckImg from '../assets/hero-truck.jpg';
+import styles from './LandingPage.module.css';
+
+const CAPABILITIES = [
+  {
+    icon: Compass,
+    title: 'Intelligent Route Alternatives',
+    desc: 'Up to three genuine highway corridors compared side by side.',
+  },
+  {
+    icon: CloudRain,
+    title: 'Weather Forecast Intelligence',
+    desc: '0–48 hour hourly wind, rain, and snowfall corridor modeling.',
+  },
+  {
+    icon: Truck,
+    title: 'Load-Aware Safety Analysis',
+    desc: 'Automatic wind-risk escalation for heavy freight loads.',
+  },
+  {
+    icon: MapPin,
+    title: 'Predictive Checkpoint Monitoring',
+    desc: '10, 25, or 50-mile road checkpoints matched to exact ETAs.',
+  },
+];
+
+const STEPS = [
+  { num: '01', title: 'Enter Your Journey', desc: 'Select origin, destination, departure time, load weight, and sampling interval.' },
+  { num: '02', title: 'Generate Alternative Routes', desc: 'Fetch up to three distinct driving corridors with real road geometry.' },
+  { num: '03', title: 'Analyze Weather Conditions', desc: 'Match Open-Meteo wind, rain, and snow forecasts to each checkpoint ETA.' },
+  { num: '04', title: 'Evaluate Safety Risks', desc: 'Apply exact weather thresholds and load-dependent wind overrides.' },
+  { num: '05', title: 'Discover the Recommended Route', desc: 'Select the safest corridor prioritized over raw travel speed.' },
+];
+
+export default function LandingPage() {
+  const { isAuthenticated } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (
+    <div className={styles.page}>
+      {/* Sticky Navbar */}
+      <header className={styles.navbar}>
+        <div className={styles.navInner}>
+          <a href="#home" aria-label="HaulWise Home">
+            <BrandLogo size="md" />
+          </a>
+
+          <nav className={styles.navLinks} aria-label="Landing Navigation">
+            <a href="#home">Home</a>
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#safety-intelligence">Safety Intelligence</a>
+            <a href="#about">About</a>
+          </nav>
+
+          <div className={styles.navActions}>
+            {isAuthenticated ? (
+              <Link to="/dashboard" className={styles.primaryBtn}>
+                Open Dashboard
+                <ArrowRight size={15} />
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className={styles.ghostBtn}>
+                  Sign In
+                </Link>
+                <Link to="/signup" className={styles.primaryBtn}>
+                  Get Started
+                </Link>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className={styles.mobileMenuBtn}
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          >
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
+
+        {menuOpen && (
+          <div className={styles.mobileDrawer}>
+            <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
+            <a href="#features" onClick={() => setMenuOpen(false)}>Features</a>
+            <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How It Works</a>
+            <a href="#safety-intelligence" onClick={() => setMenuOpen(false)}>Safety Intelligence</a>
+            <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
+            <div className={styles.mobileDrawerActions}>
+              <Link to="/login" className={styles.ghostBtn} onClick={() => setMenuOpen(false)}>
+                Sign In
+              </Link>
+              <Link to="/planner" className={styles.primaryBtn} onClick={() => setMenuOpen(false)}>
+                Plan Your Journey
+              </Link>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Full-Viewport Hero Section */}
+      <section id="home" className={styles.hero}>
+        <div className={styles.heroInner}>
+          <div className={styles.heroCopy}>
+            <div className={styles.heroPill}>
+              <ShieldCheck size={15} />
+              <span>Commercial Fleet Weather Intelligence</span>
+            </div>
+
+            <h1 className={styles.heroTitle}>
+              Every Journey Deserves a <span>Safer Route.</span>
+            </h1>
+
+            <p className={styles.heroDesc}>
+              Plan smarter truck journeys with intelligent weather analysis, predictive route risks
+              and real-time safety insights.
+            </p>
+
+            <div className={styles.heroCtas}>
+              <Link to="/planner" className={styles.heroPrimaryCta}>
+                <span>Plan Your Journey</span>
+                <ArrowRight size={17} />
+              </Link>
+              <a href="#how-it-works" className={styles.heroSecondaryCta}>
+                Explore How It Works
+              </a>
+            </div>
+
+            <div className={styles.heroStats}>
+              <div>
+                <strong>Up to 3</strong>
+                <span>Real Highway Corridors</span>
+              </div>
+              <div>
+                <strong>0–48 hr</strong>
+                <span>Forecast Timeline</span>
+              </div>
+              <div>
+                <strong>10 / 25 / 50 mi</strong>
+                <span>Checkpoint Sampling</span>
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.heroVisual}>
+            <div className={styles.heroImageFrame}>
+              <img
+                src={heroTruckImg}
+                alt="Commercial semi-truck on a scenic highway with weather intelligence radar arcs"
+                className={styles.heroImg}
+              />
+              <svg className={styles.heroRouteSvg} viewBox="0 0 400 120" fill="none" aria-hidden="true">
+                <path
+                  d="M16 96C95 96 120 38 198 44C276 50 315 24 384 20"
+                  stroke="#9BCB55"
+                  strokeWidth="3.5"
+                  strokeDasharray="8 6"
+                  strokeLinecap="round"
+                />
+                <circle cx="16" cy="96" r="6" fill="#087F78" stroke="#FAFBF8" strokeWidth="2.5" />
+                <circle cx="198" cy="44" r="6" fill="#E5B443" stroke="#FAFBF8" strokeWidth="2.5" />
+                <circle cx="384" cy="20" r="7" fill="#9BCB55" stroke="#172421" strokeWidth="2.5" />
+              </svg>
+            </div>
+
+            <div className={`${styles.floatingBadge} ${styles.badgeTop}`}>
+              <Wind size={16} className={styles.badgeTeal} />
+              <div>
+                <strong>Load-Aware Wind Check</strong>
+                <span>35,000 lb · Corridor Clear</span>
+              </div>
+            </div>
+
+            <div className={`${styles.floatingBadge} ${styles.badgeBottom}`}>
+              <CheckCircle2 size={16} className={styles.badgeGreen} />
+              <div>
+                <strong>Route 1 Recommended</strong>
+                <span>0.0 Severe mi · 100% Coverage</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Capabilities Strip */}
+      <section className={styles.capabilities}>
+        <div className={styles.container}>
+          <div className={styles.capGrid}>
+            {CAPABILITIES.map(({ icon: Icon, title, desc }) => (
+              <div key={title} className={styles.capItem}>
+                <div className={styles.capIcon}>
+                  <Icon size={20} />
+                </div>
+                <h3>{title}</h3>
+                <p>{desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Alternating Features */}
+      <section id="features" className={styles.features}>
+        <div className={styles.container}>
+          <div className={styles.sectionHead}>
+            <span className={styles.sectionEyebrow}>Capabilities</span>
+            <h2>Built for Safety-First Freight Dispatch</h2>
+            <p>
+              Every corridor is evaluated across real road geometry, arrival-matched weather, and
+              commercial truck load physics.
+            </p>
+          </div>
+
+          {/* Feature Split 1 */}
+          <div className={styles.featureSplit}>
+            <div className={styles.featureText}>
+              <span className={styles.featureTag}>01 · Smart Route Discovery</span>
+              <h3>Compare up to three genuine highway alternatives</h3>
+              <p>
+                HaulWise queries Mapbox Directions for alternative routes and discovers distinct
+                highway corridors when fewer alternatives are returned—never duplicating or
+                fabricating routes.
+              </p>
+              <ul className={styles.featureBullets}>
+                <li>Distinct Blue, Purple, and Orange route overlays</li>
+                <li>Exact road distance, duration, and estimated arrival</li>
+                <li>Geometry overlap deduplication</li>
+              </ul>
+            </div>
+            <div className={styles.featureVisualCard}>
+              <div className={styles.mockRouteRow}>
+                <span className={styles.dotBlue} />
+                <strong>Route 1</strong>
+                <span className={styles.pillSafe}>Recommended</span>
+                <span className={styles.monoRight}>324.8 mi · 13h 7m</span>
+              </div>
+              <div className={styles.mockRouteRow}>
+                <span className={styles.dotPurple} />
+                <strong>Route 2</strong>
+                <span className={styles.pillAlt}>Alternative</span>
+                <span className={styles.monoRight}>384.4 mi · 14h 15m</span>
+              </div>
+              <div className={styles.mockRouteRow}>
+                <span className={styles.dotOrange} />
+                <strong>Route 3</strong>
+                <span className={styles.pillAlt}>Alternative</span>
+                <span className={styles.monoRight}>358.8 mi · 14h 10m</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Feature Split 2 (Reversed) */}
+          <div className={`${styles.featureSplit} ${styles.featureReversed}`}>
+            <div className={styles.featureText}>
+              <span className={styles.featureTag}>02 &amp; 04 · Weather &amp; Checkpoint Forecasting</span>
+              <h3>Arrival-matched weather at every 10, 25, or 50 miles</h3>
+              <p>
+                Instead of checking current weather at the origin, HaulWise computes each
+                checkpoint’s cumulative travel duration and matches Open-Meteo hourly wind,
+                rainfall, and snowfall to its exact ETA.
+              </p>
+              <ul className={styles.featureBullets}>
+                <li>Segment-level duration annotations for realistic ETAs</li>
+                <li>Wind (mph), Rain (in/hr), and Snow (in/hr) units</li>
+                <li>Honest Unknown status when forecast data is unavailable</li>
+              </ul>
+            </div>
+            <div className={styles.featureVisualCard}>
+              <div className={styles.cpStrip}>
+                <div className={styles.cpNode}>
+                  <span className={styles.cpTime}>12:00 PM</span>
+                  <strong className={styles.cpMile}>0 mi · Origin</strong>
+                  <span className={styles.riskLow}>12 mph · Low</span>
+                </div>
+                <div className={styles.cpNode}>
+                  <span className={styles.cpTime}>02:45 PM</span>
+                  <strong className={styles.cpMile}>150 mi · I-40</strong>
+                  <span className={styles.riskMod}>29 mph · Moderate</span>
+                </div>
+                <div className={styles.cpNode}>
+                  <span className={styles.cpTime}>05:20 PM</span>
+                  <strong className={styles.cpMile}>310 mi · Dest</strong>
+                  <span className={styles.riskLow}>14 mph · Low</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Feature Split 3 */}
+          <div className={styles.featureSplit}>
+            <div className={styles.featureText}>
+              <span className={styles.featureTag}>03, 05 &amp; 06 · Load-Aware Maps &amp; Recommendations</span>
+              <h3>Interactive corridor heatmaps &amp; safety-first ranking</h3>
+              <p>
+                Explore Wind, Rain, Snow, and Combined Risk layers across a 0–48 hour forecast
+                slider. Heavy loads trigger stricter wind thresholds so unsafe routes are never
+                recommended simply for being shorter.
+              </p>
+              <ul className={styles.featureBullets}>
+                <li>Strict lexicographical ranking: Severe → High → Avg Risk → Time</li>
+                <li>Automatic No-Travel exclusion for extreme conditions</li>
+                <li>Interactive Mapbox checkpoint popups with full rationale</li>
+              </ul>
+            </div>
+            <div className={styles.featureVisualCard}>
+              <div className={styles.recBox}>
+                <div className={styles.recHead}>
+                  <ShieldCheck size={18} />
+                  <strong>Lexicographical Safety Priority</strong>
+                </div>
+                <div className={styles.recSteps}>
+                  <span>1. Exclude No-Travel &amp; Incomplete Coverage</span>
+                  <span>2. Fewest Severe Miles</span>
+                  <span>3. Fewest High-Risk Miles</span>
+                  <span>4. Lowest Distance-Weighted Average Risk</span>
+                  <span>5. Shortest Travel Time Tie-Breaker</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section id="how-it-works" className={styles.howItWorks}>
+        <div className={styles.container}>
+          <div className={styles.sectionHead}>
+            <span className={styles.sectionEyebrow}>Workflow</span>
+            <h2>How HaulWise Evaluates Every Mile</h2>
+          </div>
+
+          <div className={styles.stepsTrack}>
+            {STEPS.map((s) => (
+              <div key={s.num} className={styles.stepItem}>
+                <div className={styles.stepNum}>{s.num}</div>
+                <h3>{s.title}</h3>
+                <p>{s.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Safety Intelligence */}
+      <section id="safety-intelligence" className={styles.safetySection}>
+        <div className={styles.container}>
+          <div className={styles.sectionHead}>
+            <span className={styles.sectionEyebrow}>Safety Rules</span>
+            <h2>Precision Thresholds &amp; Load-Weight Overrides</h2>
+            <p>
+              Weather risks are evaluated independently per hazard—never averaged together—and
+              escalated when truck weight increases crosswind instability.
+            </p>
+          </div>
+
+          <div className={styles.safetyGrid}>
+            <div className={styles.safetyItem}>
+              <Wind size={22} className={styles.safetyIconTeal} />
+              <h3>Wind &amp; Load Rules</h3>
+              <p>
+                25–34 mph Moderate · 35–44 mph High (Severe if load &gt; 40,000 lb) · 45–54 mph
+                Severe (No Travel if load &gt; 30,000 lb) · ≥ 55 mph No Travel for all loads.
+              </p>
+            </div>
+            <div className={styles.safetyItem}>
+              <CloudRain size={22} className={styles.safetyIconTeal} />
+              <h3>Rainfall Intensity</h3>
+              <p>
+                &lt; 0.10 in/hr Low · 0.10–0.24 Moderate · 0.25–0.49 High · 0.50–1.00 Severe · &gt;
+                1.00 in/hr No Travel.
+              </p>
+            </div>
+            <div className={styles.safetyItem}>
+              <Snowflake size={22} className={styles.safetyIconTeal} />
+              <h3>Snowfall Intensity</h3>
+              <p>
+                &lt; 0.5 in/hr Low · 0.5–0.99 Moderate · 1.0–1.99 High · 2.0–3.0 Severe · &gt; 3.0
+                in/hr No Travel.
+              </p>
+            </div>
+            <div className={styles.safetyItem}>
+              <ShieldAlert size={22} className={styles.safetyIconDanger} />
+              <h3>Hard No-Travel Guardrail</h3>
+              <p>
+                Routes with any No-Travel segment or missing weather coverage are blocked from safe
+                recommendations.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive Product Preview */}
+      <section id="about" className={styles.previewSection}>
+        <div className={styles.container}>
+          <div className={styles.previewCard}>
+            <div className={styles.previewCopy}>
+              <span className={styles.sectionEyebrow}>Live Workspace</span>
+              <h2>Inside the HaulWise Dispatch Console</h2>
+              <p>
+                Intelligent weather-aware truck routing that helps drivers and fleet operators make
+                safer journey decisions through real-time route analysis, weather intelligence, and
+                predictive risk assessment.
+              </p>
+              <div className={styles.previewHighlights}>
+                <span><Layers size={15} /> Interactive Mapbox corridor &amp; heatmap</span>
+                <span><CheckCircle2 size={15} /> MongoDB Atlas journey history</span>
+              </div>
+              <Link to="/planner" className={styles.primaryBtn}>
+                Launch Route Planner
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+
+            <div className={styles.previewMock}>
+              <div className={styles.previewTopBar}>
+                <span className={styles.previewTitle}>Corridor Analysis · 25 mi Checkpoints</span>
+                <span className={styles.previewPill}>100% Coverage</span>
+              </div>
+              <div className={styles.previewMetrics}>
+                <div><span>Severe</span><strong>0.0 mi</strong></div>
+                <div><span>High</span><strong>0.0 mi</strong></div>
+                <div><span>Moderate</span><strong>25.0 mi</strong></div>
+                <div><span>Avg Risk</span><strong>1.12</strong></div>
+              </div>
+              <div className={styles.previewBars}>
+                <div className={styles.barRow}>
+                  <span>Route 1</span>
+                  <div className={styles.barTrack}><div className={styles.barLow} style={{ width: '92%' }} /></div>
+                  <small>Recommended</small>
+                </div>
+                <div className={styles.barRow}>
+                  <span>Route 2</span>
+                  <div className={styles.barTrack}><div className={styles.barMod} style={{ width: '68%' }} /></div>
+                  <small>Alternative</small>
+                </div>
+                <div className={styles.barRow}>
+                  <span>Route 3</span>
+                  <div className={styles.barTrack}><div className={styles.barHigh} style={{ width: '54%' }} /></div>
+                  <small>Alternative</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Final CTA */}
+      <section className={styles.finalCta}>
+        <div className={styles.container}>
+          <h2>Make Every Mile a Smarter Decision.</h2>
+          <p>Start planning safer journeys with weather-aware truck routing.</p>
+          <Link to="/planner" className={styles.finalCtaBtn}>
+            <span>Start Planning</span>
+            <ArrowRight size={17} />
+          </Link>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className={styles.footer}>
+        <div className={styles.footerInner}>
+          <div className={styles.footerBrand}>
+            <BrandLogo variant="dark" showTagline />
+            <p>
+              Intelligent weather-aware truck routing that helps drivers and fleet operators make
+              safer journey decisions through real-time route analysis, weather intelligence, and
+              predictive risk assessment.
+            </p>
+          </div>
+          <div className={styles.footerCol}>
+            <h4>Platform</h4>
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#safety-intelligence">Safety Intelligence</a>
+          </div>
+          <div className={styles.footerCol}>
+            <h4>Workspace</h4>
+            <Link to="/dashboard">Dashboard</Link>
+            <Link to="/planner">Route Planner</Link>
+            <Link to="/history">Journey History</Link>
+          </div>
+          <div className={styles.footerCol}>
+            <h4>Account</h4>
+            <Link to="/login">Sign In</Link>
+            <Link to="/signup">Create Account</Link>
+          </div>
+        </div>
+        <div className={styles.footerBottom}>
+          <span>© {new Date().getFullYear()} HaulWise. Every Mile. Smarter. Safer.</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
