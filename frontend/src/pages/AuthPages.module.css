@@ -55,49 +55,51 @@
 }
 
 .rightPanel {
+  background: var(--bg-surface);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 24px;
+  padding: 48px 64px;
 }
 
 .formBox {
   width: 100%;
-  max-width: 430px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  padding: 34px;
-  box-shadow: var(--shadow-md);
+  max-width: 540px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 22px;
 }
 
 .formHeader h1 {
-  font-size: 26px;
+  font-size: 32px;
   font-weight: 800;
 }
 
 .formHeader p {
   color: var(--text-secondary);
-  margin-top: 4px;
+  margin-top: 6px;
+  font-size: 15px;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .field label {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 
@@ -109,14 +111,15 @@
 
 .inputIcon {
   position: absolute;
-  left: 14px;
+  left: 16px;
   color: var(--text-secondary);
   pointer-events: none;
 }
 
 .input {
   width: 100%;
-  padding: 11px 42px;
+  padding: 13px 44px;
+  font-size: 15px;
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-pill);
   background: var(--bg-app);
@@ -259,5 +262,8 @@
   }
   .leftImage {
     height: 200px;
+  }
+  .rightPanel {
+    padding: 32px 24px;
   }
 }
