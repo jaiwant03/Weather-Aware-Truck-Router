@@ -1,8 +1,13 @@
 .page {
   min-height: 100vh;
   width: 100%;
+  padding-top: 72px;
   background: var(--bg-app);
   color: var(--text-primary);
+}
+
+.page section[id] {
+  scroll-margin-top: 84px;
 }
 
 .container {
@@ -13,10 +18,13 @@
 
 /* Navbar */
 .navbar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 50;
-  background: rgba(250, 251, 248, 0.88);
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 60;
+  background: rgba(250, 251, 248, 0.92);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-light);
 }

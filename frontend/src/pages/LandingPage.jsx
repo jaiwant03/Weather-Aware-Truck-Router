@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -19,6 +19,72 @@ import BrandLogo from '../components/BrandLogo/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import heroTruckImg from '../assets/hero-truck.jpg';
 import styles from './LandingPage.module.css';
+
+function CountUp({ end, decimals = 0, duration = 1100, padZero = 0 }) {
+  const [val, setVal] = useState(0);
+  const elRef = useRef(null);
+
+  useEffect(() => {
+    const node = elRef.current;
+    if (!node) return undefined;
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setVal(end);
+      return undefined;
+    }
+
+    let rafId = null;
+
+    const runAnimation = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      const start = performance.now();
+      const tick = (now) => {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        setVal(end * eased);
+        if (progress < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          setVal(end);
+        }
+      };
+      rafId = requestAnimationFrame(tick);
+    };
+
+    if (typeof IntersectionObserver === 'undefined') {
+      runAnimation();
+      return () => {
+        if (rafId) cancelAnimationFrame(rafId);
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            runAnimation();
+          }
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [end, duration]);
+
+  const formatted =
+    decimals > 0
+      ? val.toFixed(decimals)
+      : String(Math.round(val)).padStart(padZero, '0');
+
+  return <span ref={elRef}>{formatted}</span>;
+}
 
 const CAPABILITIES = [
   {
@@ -149,15 +215,22 @@ export default function LandingPage() {
 
             <div className={styles.heroStats}>
               <div>
-                <strong>Up to 3</strong>
+                <strong>
+                  Up to <CountUp end={3} duration={900} />
+                </strong>
                 <span>Real Highway Corridors</span>
               </div>
               <div>
-                <strong>0–48 hr</strong>
+                <strong>
+                  0–<CountUp end={48} duration={1100} /> hr
+                </strong>
                 <span>Forecast Timeline</span>
               </div>
               <div>
-                <strong>10 / 25 / 50 mi</strong>
+                <strong>
+                  <CountUp end={10} duration={900} /> / <CountUp end={25} duration={1000} /> /{' '}
+                  <CountUp end={50} duration={1100} /> mi
+                </strong>
                 <span>Checkpoint Sampling</span>
               </div>
             </div>
@@ -253,19 +326,25 @@ export default function LandingPage() {
                 <span className={styles.dotBlue} />
                 <strong>Route 1</strong>
                 <span className={styles.pillSafe}>Recommended</span>
-                <span className={styles.monoRight}>324.8 mi · 13h 7m</span>
+                <span className={styles.monoRight}>
+                  <CountUp end={324.8} decimals={1} /> mi · <CountUp end={13} />h <CountUp end={7} />m
+                </span>
               </div>
               <div className={styles.mockRouteRow}>
                 <span className={styles.dotPurple} />
                 <strong>Route 2</strong>
                 <span className={styles.pillAlt}>Alternative</span>
-                <span className={styles.monoRight}>384.4 mi · 14h 15m</span>
+                <span className={styles.monoRight}>
+                  <CountUp end={384.4} decimals={1} /> mi · <CountUp end={14} />h <CountUp end={15} />m
+                </span>
               </div>
               <div className={styles.mockRouteRow}>
                 <span className={styles.dotOrange} />
                 <strong>Route 3</strong>
                 <span className={styles.pillAlt}>Alternative</span>
-                <span className={styles.monoRight}>358.8 mi · 14h 10m</span>
+                <span className={styles.monoRight}>
+                  <CountUp end={358.8} decimals={1} /> mi · <CountUp end={14} />h <CountUp end={10} />m
+                </span>
               </div>
             </div>
           </div>
@@ -353,7 +432,9 @@ export default function LandingPage() {
           <div className={styles.stepsTrack}>
             {STEPS.map((s) => (
               <div key={s.num} className={styles.stepItem}>
-                <div className={styles.stepNum}>{s.num}</div>
+                <div className={styles.stepNum}>
+                  <CountUp end={Number(s.num)} padZero={2} duration={900} />
+                </div>
                 <h3>{s.title}</h3>
                 <p>{s.desc}</p>
               </div>
@@ -435,14 +516,18 @@ export default function LandingPage() {
 
             <div className={styles.previewMock}>
               <div className={styles.previewTopBar}>
-                <span className={styles.previewTitle}>Corridor Analysis · 25 mi Checkpoints</span>
-                <span className={styles.previewPill}>100% Coverage</span>
+                <span className={styles.previewTitle}>
+                  Corridor Analysis · <CountUp end={25} /> mi Checkpoints
+                </span>
+                <span className={styles.previewPill}>
+                  <CountUp end={100} />% Coverage
+                </span>
               </div>
               <div className={styles.previewMetrics}>
                 <div><span>Severe</span><strong>0.0 mi</strong></div>
                 <div><span>High</span><strong>0.0 mi</strong></div>
-                <div><span>Moderate</span><strong>25.0 mi</strong></div>
-                <div><span>Avg Risk</span><strong>1.12</strong></div>
+                <div><span>Moderate</span><strong><CountUp end={25.0} decimals={1} /> mi</strong></div>
+                <div><span>Avg Risk</span><strong><CountUp end={1.12} decimals={2} /></strong></div>
               </div>
               <div className={styles.previewBars}>
                 <div className={styles.barRow}>
