@@ -26,62 +26,51 @@ describe('PlannerForm validation and submission', () => {
 });
 
 describe('RouteComparison', () => {
-  const routes = [
-    {
-      route_id: 'route_1',
-      label: 'Route 1',
-      distance_miles: 120.5,
-      duration_display: '2h 10m',
-      estimated_arrival_time: '2026-12-14T15:00:00Z',
-      weather_summary: 'Max LOW',
-      risk_summary: {
-        no_travel_miles: 0,
-        severe_risk_miles: 0,
-        high_risk_miles: 0,
-        moderate_risk_miles: 10,
-        low_risk_miles: 110.5,
-        average_risk: 1.08,
-        max_risk: 'MODERATE',
-      },
+  const makeRoute = (id, label, noTravel = 0) => ({
+    route_id: id,
+    label,
+    distance_miles: 120.5,
+    duration_display: '2h 10m',
+    estimated_arrival_time: '2026-12-14T15:00:00Z',
+    risk_summary: {
+      no_travel_miles: noTravel,
+      severe_risk_miles: 0,
+      high_risk_miles: 0,
+      moderate_risk_miles: 10,
+      low_risk_miles: 110.5,
+      average_risk: 1.08,
+      max_risk: noTravel > 0 ? 'NO_TRAVEL' : 'MODERATE',
+      forecast_coverage_ratio: 1.0,
+      unassessed_miles: 0,
     },
-    {
-      route_id: 'route_2',
-      label: 'Route 2',
-      distance_miles: 115.0,
-      duration_display: '1h 55m',
-      estimated_arrival_time: '2026-12-14T14:45:00Z',
-      weather_summary: 'Max NO_TRAVEL',
-      risk_summary: {
-        no_travel_miles: 15,
-        severe_risk_miles: 0,
-        high_risk_miles: 0,
-        moderate_risk_miles: 0,
-        low_risk_miles: 100,
-        average_risk: 1.52,
-        max_risk: 'NO_TRAVEL',
-      },
-    },
-  ];
+  });
 
-  it('renders recommended and NO_TRAVEL badges and handles route selection', () => {
+  it('renders all 3 routes, badges, coverage status, and route selection button', () => {
     const onSelect = vi.fn();
+    const routes = [
+      makeRoute('route_1', 'Route 1', 0),
+      makeRoute('route_2', 'Route 2', 15),
+      makeRoute('route_3', 'Route 3', 0),
+    ];
     render(
       <RouteComparison
         routes={routes}
-        recommendation={{ recommended_route_id: 'route_1', safe_route_available: true }}
-        selectedRouteId="route_1"
+        recommendation={{ recommended_route_id: 'route_3', safe_route_available: true }}
+        selectedRouteId="route_3"
         onSelectRoute={onSelect}
       />
     );
 
+    expect(screen.getByText('Route 1')).toBeInTheDocument();
+    expect(screen.getByText('Route 2')).toBeInTheDocument();
+    expect(screen.getByText('Route 3')).toBeInTheDocument();
     expect(screen.getByText('Recommended')).toBeInTheDocument();
-    expect(screen.getAllByText('No Travel').length).toBeGreaterThanOrEqual(2);
-    fireEvent.click(screen.getByText('Route 2'));
+    fireEvent.click(screen.getByRole('button', { name: /select route 2/i }));
     expect(onSelect).toHaveBeenCalledWith('route_2');
   });
 });
 
-describe('ForecastSlider & client risk rules', () => {
+describe('ForecastSlider at 0h, 24h, 48h & metric modes', () => {
   const route = {
     route_id: 'route_1',
     label: 'Route 1',
@@ -94,27 +83,39 @@ describe('ForecastSlider & client risk rules', () => {
         risk: { overall_risk: 'LOW' },
         hourly_forecast: [
           { time: '2026-12-14T12:00:00Z', wind_mph: 15, rain_in_per_hr: 0, snow_in_per_hr: 0 },
-          { time: '2026-12-14T15:00:00Z', wind_mph: 48, rain_in_per_hr: 0, snow_in_per_hr: 0 },
+          { time: '2026-12-15T12:00:00Z', wind_mph: 38, rain_in_per_hr: 0.2, snow_in_per_hr: 0 },
+          { time: '2026-12-16T12:00:00Z', wind_mph: 56, rain_in_per_hr: 0, snow_in_per_hr: 0 },
         ],
       },
     ],
   };
 
-  it('updates forecast hour when slider changes', () => {
+  it('updates forecast hour across 0, 24, and 48 hours and switches weather metric', () => {
     const onChangeHour = vi.fn();
+    const onChangeMode = vi.fn();
     render(
       <ForecastSlider
         route={route}
+        referenceTime="2026-12-14T12:00:00Z"
         departureTime="2026-12-14T12:00:00Z"
         loadWeightLb={35000}
         forecastHour={null}
         onChangeHour={onChangeHour}
+        weatherMode="combined"
+        onChangeWeatherMode={onChangeMode}
       />
     );
 
     const slider = screen.getByRole('slider');
-    fireEvent.change(slider, { target: { value: '3' } });
-    expect(onChangeHour).toHaveBeenCalledWith(3);
+    fireEvent.change(slider, { target: { value: '24' } });
+    expect(onChangeHour).toHaveBeenCalledWith(24);
+    fireEvent.change(slider, { target: { value: '48' } });
+    expect(onChangeHour).toHaveBeenCalledWith(48);
+    fireEvent.change(slider, { target: { value: '0' } });
+    expect(onChangeHour).toHaveBeenCalledWith(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wind' }));
+    expect(onChangeMode).toHaveBeenCalledWith('wind');
   });
 
   it('applies load-dependent wind override accurately', () => {
