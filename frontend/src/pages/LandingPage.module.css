@@ -214,7 +214,7 @@
   color: var(--text-primary);
 }
 
-.heroStats span {
+.heroStats > div > span {
   font-size: 13px;
   color: var(--text-secondary);
 }

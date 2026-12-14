@@ -20,7 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import heroTruckImg from '../assets/hero-truck.jpg';
 import styles from './LandingPage.module.css';
 
-function CountUp({ end, decimals = 0, duration = 1100, padZero = 0 }) {
+function CountUp({ end, decimals = 0, duration = 1100, padZero = 0, comma = false }) {
   const [val, setVal] = useState(0);
   const elRef = useRef(null);
 
@@ -68,7 +68,7 @@ function CountUp({ end, decimals = 0, duration = 1100, padZero = 0 }) {
           }
         }
       },
-      { threshold: 0.25 }
+      { threshold: 0.2 }
     );
 
     observer.observe(node);
@@ -78,12 +78,23 @@ function CountUp({ end, decimals = 0, duration = 1100, padZero = 0 }) {
     };
   }, [end, duration]);
 
-  const formatted =
-    decimals > 0
-      ? val.toFixed(decimals)
-      : String(Math.round(val)).padStart(padZero, '0');
+  let formatted;
+  if (decimals > 0) {
+    formatted = val.toFixed(decimals);
+  } else if (comma) {
+    formatted = Math.round(val).toLocaleString();
+  } else {
+    formatted = String(Math.round(val)).padStart(padZero, '0');
+  }
 
-  return <span ref={elRef}>{formatted}</span>;
+  return (
+    <span
+      ref={elRef}
+      style={{ fontSize: 'inherit', fontWeight: 'inherit', color: 'inherit' }}
+    >
+      {formatted}
+    </span>
+  );
 }
 
 const CAPABILITIES = [
@@ -261,7 +272,9 @@ export default function LandingPage() {
               <Wind size={16} className={styles.badgeTeal} />
               <div>
                 <strong>Load-Aware Wind Check</strong>
-                <span>35,000 lb · Corridor Clear</span>
+                <span>
+                  <CountUp end={35000} comma /> lb · Corridor Clear
+                </span>
               </div>
             </div>
 
@@ -370,17 +383,27 @@ export default function LandingPage() {
                 <div className={styles.cpNode}>
                   <span className={styles.cpTime}>12:00 PM</span>
                   <strong className={styles.cpMile}>0 mi · Origin</strong>
-                  <span className={styles.riskLow}>12 mph · Low</span>
+                  <span className={styles.riskLow}>
+                    <CountUp end={12} /> mph · Low
+                  </span>
                 </div>
                 <div className={styles.cpNode}>
                   <span className={styles.cpTime}>02:45 PM</span>
-                  <strong className={styles.cpMile}>150 mi · I-40</strong>
-                  <span className={styles.riskMod}>29 mph · Moderate</span>
+                  <strong className={styles.cpMile}>
+                    <CountUp end={150} /> mi · I-40
+                  </strong>
+                  <span className={styles.riskMod}>
+                    <CountUp end={29} /> mph · Moderate
+                  </span>
                 </div>
                 <div className={styles.cpNode}>
                   <span className={styles.cpTime}>05:20 PM</span>
-                  <strong className={styles.cpMile}>310 mi · Dest</strong>
-                  <span className={styles.riskLow}>14 mph · Low</span>
+                  <strong className={styles.cpMile}>
+                    <CountUp end={310} /> mi · Dest
+                  </strong>
+                  <span className={styles.riskLow}>
+                    <CountUp end={14} /> mph · Low
+                  </span>
                 </div>
               </div>
             </div>
@@ -460,24 +483,33 @@ export default function LandingPage() {
               <Wind size={22} className={styles.safetyIconTeal} />
               <h3>Wind &amp; Load Rules</h3>
               <p>
-                25–34 mph Moderate · 35–44 mph High (Severe if load &gt; 40,000 lb) · 45–54 mph
-                Severe (No Travel if load &gt; 30,000 lb) · ≥ 55 mph No Travel for all loads.
+                <CountUp end={25} />–<CountUp end={34} /> mph Moderate · <CountUp end={35} />–
+                <CountUp end={44} /> mph High (Severe if load &gt; <CountUp end={40000} comma /> lb) ·{' '}
+                <CountUp end={45} />–<CountUp end={54} /> mph Severe (No Travel if load &gt;{' '}
+                <CountUp end={30000} comma /> lb) · ≥ <CountUp end={55} /> mph No Travel for all
+                loads.
               </p>
             </div>
             <div className={styles.safetyItem}>
               <CloudRain size={22} className={styles.safetyIconTeal} />
               <h3>Rainfall Intensity</h3>
               <p>
-                &lt; 0.10 in/hr Low · 0.10–0.24 Moderate · 0.25–0.49 High · 0.50–1.00 Severe · &gt;
-                1.00 in/hr No Travel.
+                &lt; <CountUp end={0.1} decimals={2} /> in/hr Low ·{' '}
+                <CountUp end={0.1} decimals={2} />–<CountUp end={0.24} decimals={2} /> Moderate ·{' '}
+                <CountUp end={0.25} decimals={2} />–<CountUp end={0.49} decimals={2} /> High ·{' '}
+                <CountUp end={0.5} decimals={2} />–<CountUp end={1.0} decimals={2} /> Severe · &gt;{' '}
+                <CountUp end={1.0} decimals={2} /> in/hr No Travel.
               </p>
             </div>
             <div className={styles.safetyItem}>
               <Snowflake size={22} className={styles.safetyIconTeal} />
               <h3>Snowfall Intensity</h3>
               <p>
-                &lt; 0.5 in/hr Low · 0.5–0.99 Moderate · 1.0–1.99 High · 2.0–3.0 Severe · &gt; 3.0
-                in/hr No Travel.
+                &lt; <CountUp end={0.5} decimals={1} /> in/hr Low ·{' '}
+                <CountUp end={0.5} decimals={1} />–<CountUp end={0.99} decimals={2} /> Moderate ·{' '}
+                <CountUp end={1.0} decimals={1} />–<CountUp end={1.99} decimals={2} /> High ·{' '}
+                <CountUp end={2.0} decimals={1} />–<CountUp end={3.0} decimals={1} /> Severe · &gt;{' '}
+                <CountUp end={3.0} decimals={1} /> in/hr No Travel.
               </p>
             </div>
             <div className={styles.safetyItem}>
