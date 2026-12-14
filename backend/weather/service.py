@@ -12,6 +12,7 @@ Unit Conversion & Assumptions:
 """
 
 import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -208,20 +209,42 @@ def enrich_checkpoints_with_weather(
     forecast_hours: int = 48,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """
-    Fetch weather forecasts for each checkpoint and attach matched weather + 48h timeline.
+    Fetch weather forecasts concurrently for unique checkpoint grid cells and attach
+    matched weather + 48h timeline to each checkpoint.
     Returns (enriched_checkpoints, weather_metadata).
     """
+    # Deduplicate by rounded 0.01-degree grid cell so overlapping checkpoints share one request
+    unique_cells: dict[tuple[float, float], tuple[float, float]] = {}
+    for cp in checkpoints:
+        cell = (round(float(cp["latitude"]), 2), round(float(cp["longitude"]), 2))
+        unique_cells[cell] = cell
+
+    forecasts_by_cell: dict[tuple[float, float], dict[str, Any]] = {}
+    errors_by_cell: dict[tuple[float, float], str] = {}
+
+    with ThreadPoolExecutor(max_workers=min(10, max(1, len(unique_cells)))) as pool:
+        future_map = {
+            pool.submit(fetch_hourly_forecast, cell[0], cell[1], forecast_hours): cell
+            for cell in unique_cells
+        }
+        for future in as_completed(future_map):
+            cell = future_map[future]
+            try:
+                forecasts_by_cell[cell] = future.result()
+            except ExternalAPIError as exc:
+                errors_by_cell[cell] = str(exc)
+
     enriched = []
     available_count = 0
     unavailable_count = 0
-    errors = []
+    errors = list(errors_by_cell.values())
 
     for cp in checkpoints:
-        lat = cp["latitude"]
-        lon = cp["longitude"]
+        cell = (round(float(cp["latitude"]), 2), round(float(cp["longitude"]), 2))
         arrival = cp["estimated_arrival_time"]
-        try:
-            forecast = fetch_hourly_forecast(lat, lon, forecast_hours=forecast_hours)
+        forecast = forecasts_by_cell.get(cell)
+
+        if forecast is not None:
             matched = match_forecast_to_timestamp(forecast["hourly"], arrival)
             cp_copy = {
                 **cp,
@@ -232,15 +255,14 @@ def enrich_checkpoints_with_weather(
                 available_count += 1
             else:
                 unavailable_count += 1
-        except ExternalAPIError as exc:
+        else:
             unavailable_count += 1
-            errors.append(str(exc))
             cp_copy = {
                 **cp,
                 "weather": {
                     "available": False,
                     "status": "PROVIDER_ERROR",
-                    "reason": str(exc),
+                    "reason": errors_by_cell.get(cell, "Weather forecast unavailable."),
                     "forecast_time": None,
                     "wind_mph": None,
                     "rain_in_per_hr": None,
