@@ -75,7 +75,7 @@ describe('RouteComparison', () => {
     );
 
     expect(screen.getByText('Recommended')).toBeInTheDocument();
-    expect(screen.getByText('No Travel')).toBeInTheDocument();
+    expect(screen.getAllByText('No Travel').length).toBeGreaterThanOrEqual(2);
     fireEvent.click(screen.getByText('Route 2'));
     expect(onSelect).toHaveBeenCalledWith('route_2');
   });
