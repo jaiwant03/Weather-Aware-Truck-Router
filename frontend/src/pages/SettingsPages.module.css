@@ -1,7 +1,15 @@
+.pageWrap {
+  max-width: 1120px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
+  align-items: stretch;
 }
 
 .card {
@@ -15,7 +23,14 @@
   gap: 16px;
 }
 
-.card h2 {
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardHead h2 {
   font-size: 18px;
   font-weight: 800;
 }
@@ -23,12 +38,24 @@
 .sub {
   font-size: 13px;
   color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.badgeTeal {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  white-space: nowrap;
 }
 
 .form {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  flex: 1;
 }
 
 .field {
@@ -43,6 +70,7 @@
 }
 
 .input {
+  width: 100%;
   padding: 10px 14px;
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-sm);
@@ -56,24 +84,92 @@
   background: var(--bg-surface);
 }
 
+.rulePreview {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  font-size: 12px;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+.infoList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.infoRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+  border: 1px solid var(--border-light);
+  font-size: 13px;
+}
+
+.infoRow span {
+  color: var(--text-secondary);
+}
+
+.infoRow strong {
+  color: var(--text-primary);
+}
+
+.cardActions {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .saveBtn {
-  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 10px 20px;
   border: none;
   border-radius: var(--radius-pill);
   background: var(--accent-primary);
   color: #FAFBF8;
   font-weight: 700;
+  font-size: 13px;
+}
+
+.saveBtn:hover:not(:disabled) {
+  background: var(--accent-primary-hover);
+}
+
+.secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 18px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 13px;
 }
 
 .logoutBtn {
-  align-self: flex-start;
-  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 18px;
   border: 1px solid var(--risk-severe);
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--risk-severe);
   font-weight: 700;
+  font-size: 13px;
 }
 
 .successMsg {
@@ -92,4 +188,40 @@
   color: var(--risk-severe-text);
   font-size: 13px;
   font-weight: 600;
+}
+
+/* Reference Matrix Card */
+.refGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.refBox {
+  background: var(--bg-app);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.refBox h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.refBox p {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .grid,
+  .refGrid {
+    grid-template-columns: 1fr;
+  }
 }
