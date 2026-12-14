@@ -13,6 +13,7 @@ Unit Conversion & Assumptions:
 
 import logging
 import socket
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -31,8 +32,10 @@ urllib3_cn.allowed_gai_family = lambda: socket.AF_INET
 logger = logging.getLogger("spotter.weather")
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+MET_NORWAY_URL = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
 MM_PER_INCH = 25.4
 CM_PER_INCH = 2.54
+MS_TO_MPH = 2.236936
 MATCH_TOLERANCE_SECONDS = 5400  # 90 minutes max distance to nearest hourly bucket
 CACHE_TTL_SECONDS = 900  # 15 minutes
 BATCH_CHUNK_SIZE = 25
@@ -40,7 +43,11 @@ BATCH_CHUNK_SIZE = 25
 
 def _build_session() -> requests.Session:
     session = requests.Session()
-    session.headers.update({"User-Agent": "HaulWise-WeatherRouter/1.0"})
+    session.headers.update(
+        {
+            "User-Agent": "HaulWise-WeatherRouter/1.0 (https://github.com/jaiwant03/Weather-Aware-Truck-Router)"
+        }
+    )
     retry = Retry(
         total=1,
         backoff_factor=0.2,
@@ -153,6 +160,147 @@ def fetch_hourly_forecast(lat: float, lon: float, forecast_hours: int = 48) -> d
     return result
 
 
+def _met_symbol_to_wmo(symbol_code: str) -> int:
+    s = (symbol_code or "").lower()
+    if "thunder" in s:
+        return 95
+    if "snow" in s:
+        return 73
+    if "sleet" in s:
+        return 68
+    if "heavyrain" in s:
+        return 65
+    if "rain" in s:
+        return 61
+    if "fog" in s:
+        return 45
+    if "cloudy" in s and "partly" not in s:
+        return 3
+    if "partlycloudy" in s:
+        return 2
+    if "fair" in s:
+        return 1
+    return 0
+
+
+def _fetch_met_norway_forecast(
+    session: requests.Session,
+    grid_lat: float,
+    grid_lon: float,
+    forecast_hours: int = 48,
+) -> dict[str, Any]:
+    """
+    Fallback real-time hourly forecast from MET Norway Locationforecast 2.0
+    when Open-Meteo is rate-limited (HTTP 429) or unreachable.
+    """
+    try:
+        resp = session.get(
+            MET_NORWAY_URL,
+            params={"lat": grid_lat, "lon": grid_lon},
+            timeout=(4, 8),
+        )
+    except requests.RequestException as exc:
+        raise ExternalAPIError(
+            service="MET Norway",
+            message="Failed to reach MET Norway weather forecast service.",
+        ) from exc
+
+    if resp.status_code != 200:
+        raise ExternalAPIError(
+            service="MET Norway",
+            message=f"MET Norway returned HTTP {resp.status_code}.",
+        )
+
+    payload = resp.json()
+    timeseries = (payload.get("properties") or {}).get("timeseries") or []
+    clamped_hours = max(1, min(int(forecast_hours), 72))
+    records = []
+
+    for entry in timeseries:
+        if len(records) >= clamped_hours:
+            break
+        t_str = entry.get("time")
+        data = entry.get("data") or {}
+        instant = (data.get("instant") or {}).get("details") or {}
+        next_1h = data.get("next_1_hours") or {}
+        next_1h_details = next_1h.get("details") or {}
+
+        # Only include records with 1-hour precipitation bucket so intensity is never guessed from 6h sums
+        if "precipitation_amount" not in next_1h_details:
+            continue
+
+        wind_ms = instant.get("wind_speed")
+        wind_dir = instant.get("wind_from_direction")
+        temp_c = instant.get("air_temperature")
+        precip_mm = next_1h_details.get("precipitation_amount")
+        symbol_code = ((next_1h.get("summary") or {}).get("symbol_code")) or ""
+        sym_lower = symbol_code.lower()
+
+        rain_in: Optional[float] = None
+        snow_in: Optional[float] = None
+        if precip_mm is not None:
+            p_mm = float(precip_mm)
+            if "snow" in sym_lower and "sleet" not in sym_lower:
+                rain_in = 0.0
+                snow_in = round(p_mm / CM_PER_INCH, 4)  # 10:1 snow-to-liquid depth ratio (1mm SWE -> 1cm snow)
+            elif "sleet" in sym_lower:
+                rain_in = round((p_mm * 0.5) / MM_PER_INCH, 4)
+                snow_in = round((p_mm * 0.5) / CM_PER_INCH, 4)
+            else:
+                rain_in = round(p_mm / MM_PER_INCH, 4)
+                snow_in = 0.0
+
+        records.append(
+            {
+                "time": t_str,
+                "wind_mph": round(float(wind_ms) * MS_TO_MPH, 2) if wind_ms is not None else None,
+                "wind_direction_deg": round(float(wind_dir), 1) if wind_dir is not None else None,
+                "rain_in_per_hr": rain_in,
+                "snow_in_per_hr": snow_in,
+                "temperature_f": round(float(temp_c) * 9.0 / 5.0 + 32.0, 1) if temp_c is not None else None,
+                "weather_code": _met_symbol_to_wmo(symbol_code),
+            }
+        )
+
+    return {
+        "latitude": grid_lat,
+        "longitude": grid_lon,
+        "provider": "MET Norway",
+        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "unit_assumptions": {
+            "wind_mph": "MET Norway instant wind_speed (m/s) * 2.236936",
+            "rain_in_per_hr": "MET Norway next_1_hours precipitation_amount (mm) / 25.4",
+            "snow_in_per_hr": "MET Norway snow precipitation (mm SWE -> cm at 10:1) / 2.54",
+        },
+        "hourly": records,
+    }
+
+
+def _fallback_met_norway_chunk(
+    session: requests.Session,
+    chunk: list[tuple[float, float]],
+    forecast_hours: int,
+    primary_error: str,
+    forecasts_by_cell: dict[tuple[float, float], dict[str, Any]],
+    errors_by_cell: dict[tuple[float, float], str],
+) -> None:
+    logger.warning("Open-Meteo unavailable (%s); falling back to MET Norway for %d cell(s).", primary_error, len(chunk))
+    with ThreadPoolExecutor(max_workers=min(6, max(1, len(chunk)))) as pool:
+        future_map = {
+            pool.submit(_fetch_met_norway_forecast, session, cell[0], cell[1], forecast_hours): cell
+            for cell in chunk
+        }
+        for future in as_completed(future_map):
+            cell = future_map[future]
+            try:
+                parsed = future.result()
+                cache_key = f"openmeteo:v2:{cell[0]}:{cell[1]}:{forecast_hours}"
+                cache.set(cache_key, parsed, CACHE_TTL_SECONDS)
+                forecasts_by_cell[cell] = parsed
+            except ExternalAPIError as exc:
+                errors_by_cell[cell] = f"{primary_error} Fallback failed: {exc}"
+
+
 def fetch_hourly_forecasts_batch(
     cells: list[tuple[float, float]],
     forecast_hours: int = 48,
@@ -204,15 +352,25 @@ def fetch_hourly_forecasts_batch(
             resp = session.get(OPEN_METEO_URL, params=params, timeout=(4, 8))
         except requests.RequestException as exc:
             logger.error("Open-Meteo batch request failed: %s", exc.__class__.__name__)
-            err_msg = "Failed to reach Open-Meteo weather forecast service."
-            for cell in chunk:
-                errors_by_cell[cell] = err_msg
+            _fallback_met_norway_chunk(
+                session,
+                chunk,
+                forecast_hours,
+                "Failed to reach Open-Meteo weather forecast service.",
+                forecasts_by_cell,
+                errors_by_cell,
+            )
             continue
 
         if resp.status_code != 200:
-            err_msg = f"Open-Meteo returned HTTP {resp.status_code}."
-            for cell in chunk:
-                errors_by_cell[cell] = err_msg
+            _fallback_met_norway_chunk(
+                session,
+                chunk,
+                forecast_hours,
+                f"Open-Meteo returned HTTP {resp.status_code}.",
+                forecasts_by_cell,
+                errors_by_cell,
+            )
             continue
 
         payload = resp.json()

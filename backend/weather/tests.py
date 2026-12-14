@@ -88,3 +88,48 @@ def test_batch_fetch_handles_http_error_honestly():
     assert not forecasts
     assert (11.02, 76.96) in errors
     assert "429" in errors[(11.02, 76.96)]
+
+
+def test_batch_fetch_falls_back_to_met_norway_on_openmeteo_429():
+    cache.clear()
+    openmeteo_429 = MagicMock()
+    openmeteo_429.status_code = 429
+
+    met_ok = MagicMock()
+    met_ok.status_code = 200
+    met_ok.json.return_value = {
+        "properties": {
+            "timeseries": [
+                {
+                    "time": "2026-12-15T12:00:00Z",
+                    "data": {
+                        "instant": {
+                            "details": {
+                                "air_temperature": 25.0,
+                                "wind_from_direction": 180.0,
+                                "wind_speed": 10.0,
+                            }
+                        },
+                        "next_1_hours": {
+                            "summary": {"symbol_code": "rain"},
+                            "details": {"precipitation_amount": 2.54},
+                        },
+                    },
+                }
+            ]
+        }
+    }
+
+    mock_session = MagicMock()
+    mock_session.get.side_effect = [openmeteo_429, met_ok]
+
+    with patch("weather.service._build_session", return_value=mock_session):
+        forecasts, errors = fetch_hourly_forecasts_batch([(11.02, 76.96)], forecast_hours=48)
+
+    assert not errors
+    assert (11.02, 76.96) in forecasts
+    rec = forecasts[(11.02, 76.96)]["hourly"][0]
+    assert rec["wind_mph"] == 22.37
+    assert rec["rain_in_per_hr"] == 0.1
+    assert rec["snow_in_per_hr"] == 0.0
+    assert rec["temperature_f"] == 77.0
