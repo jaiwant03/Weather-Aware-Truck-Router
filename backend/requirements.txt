@@ -4,6 +4,7 @@ django-cors-headers>=4.6
 django-mongodb-backend>=6.1,<6.2
 pymongo>=4.10
 requests>=2.32
+certifi>=2024.0
 python-dotenv>=1.0
 gunicorn>=23.0
 whitenoise>=6.8

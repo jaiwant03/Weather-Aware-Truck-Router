@@ -1,18 +1,20 @@
 services:
   - type: web
-    name: spotter-weather-routing-api
+    name: haulwise-weather-routing-api
     runtime: python
     rootDir: backend
-    buildCommand: "./build.sh"
-    startCommand: "gunicorn configuration.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60"
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn configuration.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120"
     healthCheckPath: "/api/health/"
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.3"
       - key: DEBUG
         value: "False"
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: ALLOWED_HOSTS
-        value: ".onrender.com"
+        value: ".onrender.com,localhost,127.0.0.1"
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DATABASE
