@@ -121,11 +121,41 @@ const CAPABILITIES = [
 ];
 
 const STEPS = [
-  { num: '01', title: 'Enter Your Journey', desc: 'Select origin, destination, departure time, load weight, and sampling interval.' },
-  { num: '02', title: 'Generate Alternative Routes', desc: 'Fetch up to three distinct driving corridors with real road geometry.' },
-  { num: '03', title: 'Analyze Weather Conditions', desc: 'Match Open-Meteo wind, rain, and snow forecasts to each checkpoint ETA.' },
-  { num: '04', title: 'Evaluate Safety Risks', desc: 'Apply exact weather thresholds and load-dependent wind overrides.' },
-  { num: '05', title: 'Discover the Recommended Route', desc: 'Select the safest corridor prioritized over raw travel speed.' },
+  {
+    num: '01',
+    icon: MapPin,
+    tag: 'Origin · Load · Interval',
+    title: 'Enter Your Journey',
+    desc: 'Select origin, destination, departure time, load weight, and sampling interval.',
+  },
+  {
+    num: '02',
+    icon: Compass,
+    tag: 'Up to 3 Corridors',
+    title: 'Generate Alternative Routes',
+    desc: 'Fetch up to three distinct driving corridors with real road geometry.',
+  },
+  {
+    num: '03',
+    icon: CloudRain,
+    tag: '0–48h ETA Match',
+    title: 'Analyze Weather Conditions',
+    desc: 'Match Open-Meteo wind, rain, and snow forecasts to each checkpoint ETA.',
+  },
+  {
+    num: '04',
+    icon: ShieldAlert,
+    tag: 'Wind · Rain · Snow',
+    title: 'Evaluate Safety Risks',
+    desc: 'Apply exact weather thresholds and load-dependent wind overrides.',
+  },
+  {
+    num: '05',
+    icon: ShieldCheck,
+    tag: 'Safety-First Rank',
+    title: 'Discover the Recommended Route',
+    desc: 'Select the safest corridor prioritized over raw travel speed.',
+  },
 ];
 
 export default function LandingPage() {
@@ -519,16 +549,28 @@ export default function LandingPage() {
             </h2>
           </div>
 
-          <div className={styles.stepsTrack}>
-            {STEPS.map((s) => (
-              <div key={s.num} className={styles.stepItem}>
-                <div className={styles.stepNum}>
-                  <CountUp end={Number(s.num)} padZero={2} duration={900} />
+          <div className={styles.stepsTrackWrap}>
+            <div className={styles.stepsConnector} aria-hidden="true" />
+            <div className={styles.stepsTrack}>
+              {STEPS.map(({ num, icon: Icon, tag, title, desc }, idx) => (
+                <div
+                  key={num}
+                  className={`${styles.stepItem} ${idx === STEPS.length - 1 ? styles.stepFinal : ''}`}
+                >
+                  <div className={styles.stepTop}>
+                    <div className={styles.stepNum}>
+                      <CountUp end={Number(num)} padZero={2} duration={900} />
+                    </div>
+                    <div className={styles.stepIconWrap}>
+                      <Icon size={17} />
+                    </div>
+                  </div>
+                  <h3>{title}</h3>
+                  <p>{desc}</p>
+                  <span className={styles.stepTag}>{tag}</span>
                 </div>
-                <h3>{s.title}</h3>
-                <p>{s.desc}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </section>
