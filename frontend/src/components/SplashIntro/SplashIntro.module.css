@@ -5,8 +5,8 @@
   background: radial-gradient(circle at 30% 20%, #0b968e 0%, #087F78 48%, #044c48 100%);
   display: grid;
   place-items: center;
-  transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .overlayExit {
@@ -24,9 +24,9 @@
 }
 
 .emblemWrap {
-  width: 112px;
-  height: 112px;
-  margin-bottom: 16px;
+  width: 124px;
+  height: 124px;
+  margin-bottom: 18px;
 }
 
 .emblemSvg {
@@ -34,32 +34,41 @@
   height: 100%;
 }
 
+.pulseRing {
+  transform-origin: center;
+  animation: pulseRing 2.4s ease-in-out infinite;
+}
+
 .shieldPath {
   opacity: 0;
-  animation: popIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+  animation: popIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
 }
 
 .roadPath {
   stroke-dasharray: 80;
   stroke-dashoffset: 80;
-  animation: drawRoad 0.75s cubic-bezier(0.4, 0, 0.2, 1) 0.25s forwards;
+  animation: drawRoad 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.55s forwards;
 }
 
-.nodeStart,
+.nodeStart {
+  opacity: 0;
+  animation: popIn 0.4s ease 0.55s forwards;
+}
+
 .nodeEnd {
   opacity: 0;
-  animation: popIn 0.35s ease 0.7s forwards;
+  animation: popIn 0.45s ease 1.55s forwards;
 }
 
 .wordmark {
   font-family: var(--font-display);
-  font-size: 36px;
+  font-size: 40px;
   font-weight: 800;
   color: #FAFBF8;
   letter-spacing: -0.03em;
   opacity: 0;
-  transform: translateY(8px);
-  animation: riseIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.55s forwards;
+  transform: translateY(10px);
+  animation: riseIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) 1.3s forwards;
 }
 
 .wordmark span {
@@ -67,19 +76,19 @@
 }
 
 .tagline {
-  margin-top: 6px;
-  font-size: 14px;
+  margin-top: 8px;
+  font-size: 15px;
   font-weight: 500;
-  color: rgba(250, 251, 248, 0.85);
+  color: rgba(250, 251, 248, 0.88);
   letter-spacing: 0.02em;
   opacity: 0;
-  animation: riseIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.72s forwards;
+  animation: riseIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) 1.7s forwards;
 }
 
 .progressTrack {
-  margin-top: 24px;
-  width: 160px;
-  height: 3px;
+  margin-top: 28px;
+  width: 190px;
+  height: 3.5px;
   border-radius: 9999px;
   background: rgba(250, 251, 248, 0.2);
   overflow: hidden;
@@ -89,7 +98,36 @@
   height: 100%;
   width: 0%;
   background: #9BCB55;
-  animation: fillBar 1.35s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards;
+  animation: fillBar 4.4s linear 0.1s forwards;
+}
+
+.skipBtn {
+  position: absolute;
+  bottom: 28px;
+  right: 28px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  border: 1px solid rgba(250, 251, 248, 0.3);
+  background: rgba(250, 251, 248, 0.12);
+  color: #FAFBF8;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.skipBtn:hover {
+  background: rgba(250, 251, 248, 0.22);
+}
+
+@keyframes pulseRing {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.9;
+  }
 }
 
 @keyframes drawRoad {

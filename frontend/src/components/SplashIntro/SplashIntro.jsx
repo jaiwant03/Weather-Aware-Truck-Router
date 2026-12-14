@@ -1,36 +1,42 @@
 import React, { useEffect, useState } from 'react';
 import styles from './SplashIntro.module.css';
 
-const SESSION_KEY = 'haulwise_intro_seen';
+// Plays once per page load/refresh, not on internal React Router navigation
+let hasPlayedThisLoad = false;
 
 export default function SplashIntro() {
   const [visible, setVisible] = useState(() => {
     if (typeof window === 'undefined') return false;
     const prefersReduced =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return false;
-    return !window.sessionStorage.getItem(SESSION_KEY);
+    if (prefersReduced || hasPlayedThisLoad) return false;
+    hasPlayedThisLoad = true;
+    return true;
   });
   const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
     if (!visible) return undefined;
-    window.sessionStorage.setItem(SESSION_KEY, '1');
-    const exitTimer = setTimeout(() => setExiting(true), 1550);
-    const hideTimer = setTimeout(() => setVisible(false), 2000);
+    const exitTimer = setTimeout(() => setExiting(true), 4500);
+    const hideTimer = setTimeout(() => setVisible(false), 5000);
     return () => {
       clearTimeout(exitTimer);
       clearTimeout(hideTimer);
     };
   }, [visible]);
 
+  const handleSkip = () => {
+    setExiting(true);
+    setTimeout(() => setVisible(false), 300);
+  };
+
   if (!visible) return null;
 
   return (
     <div
       className={`${styles.overlay} ${exiting ? styles.overlayExit : ''}`}
-      role="presentation"
-      aria-hidden="true"
+      role="status"
+      aria-label="HaulWise brand introduction"
     >
       <div className={styles.center}>
         <div className={styles.emblemWrap}>
@@ -40,7 +46,14 @@ export default function SplashIntro() {
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <circle cx="60" cy="60" r="52" stroke="rgba(155, 203, 85, 0.25)" strokeWidth="1.5" />
+            <circle
+              className={styles.pulseRing}
+              cx="60"
+              cy="60"
+              r="52"
+              stroke="rgba(155, 203, 85, 0.35)"
+              strokeWidth="1.5"
+            />
             <path
               className={styles.shieldPath}
               d="M60 18L92 32V56C92 76.5 78.4 92.8 60 99C41.6 92.8 28 76.5 28 56V32L60 18Z"
@@ -55,8 +68,8 @@ export default function SplashIntro() {
               strokeWidth="4.5"
               strokeLinecap="round"
             />
-            <circle className={styles.nodeEnd} cx="76" cy="34" r="4.5" fill="#9BCB55" />
             <circle className={styles.nodeStart} cx="44" cy="76" r="4" fill="#FAFBF8" />
+            <circle className={styles.nodeEnd} cx="76" cy="34" r="4.5" fill="#9BCB55" />
           </svg>
         </div>
 
@@ -68,6 +81,10 @@ export default function SplashIntro() {
           <div className={styles.progressBar} />
         </div>
       </div>
+
+      <button type="button" className={styles.skipBtn} onClick={handleSkip}>
+        Skip Intro →
+      </button>
     </div>
   );
 }
