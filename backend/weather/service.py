@@ -30,6 +30,7 @@ MM_PER_INCH = 25.4
 CM_PER_INCH = 2.54
 MATCH_TOLERANCE_SECONDS = 5400  # 90 minutes max distance to nearest hourly bucket
 CACHE_TTL_SECONDS = 900  # 15 minutes
+BATCH_CHUNK_SIZE = 25
 
 
 def _build_session() -> requests.Session:
@@ -54,10 +55,56 @@ def _parse_iso_utc(ts: str) -> datetime:
     return dt.astimezone(timezone.utc)
 
 
+def _parse_openmeteo_location_payload(
+    data: dict[str, Any], grid_lat: float, grid_lon: float
+) -> dict[str, Any]:
+    hourly = data.get("hourly") or {}
+    times = hourly.get("time") or []
+    winds = hourly.get("wind_speed_10m") or []
+    wind_dirs = hourly.get("wind_direction_10m") or []
+    rains = hourly.get("rain") or []
+    snows = hourly.get("snowfall") or []
+    temps = hourly.get("temperature_2m") or []
+    codes = hourly.get("weather_code") or []
+
+    records = []
+    for idx, t_str in enumerate(times):
+        wind_val = winds[idx] if idx < len(winds) else None
+        wind_dir = wind_dirs[idx] if idx < len(wind_dirs) else None
+        rain_mm = rains[idx] if idx < len(rains) else None
+        snow_cm = snows[idx] if idx < len(snows) else None
+        temp_f = temps[idx] if idx < len(temps) else None
+        w_code = codes[idx] if idx < len(codes) else None
+
+        records.append(
+            {
+                "time": f"{t_str}:00Z" if len(t_str) == 16 else t_str,
+                "wind_mph": round(float(wind_val), 2) if wind_val is not None else None,
+                "wind_direction_deg": round(float(wind_dir), 1) if wind_dir is not None else None,
+                "rain_in_per_hr": round(float(rain_mm) / MM_PER_INCH, 4) if rain_mm is not None else None,
+                "snow_in_per_hr": round(float(snow_cm) / CM_PER_INCH, 4) if snow_cm is not None else None,
+                "temperature_f": round(float(temp_f), 1) if temp_f is not None else None,
+                "weather_code": int(w_code) if w_code is not None else None,
+            }
+        )
+
+    return {
+        "latitude": grid_lat,
+        "longitude": grid_lon,
+        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "unit_assumptions": {
+            "wind_mph": "Open-Meteo wind_speed_10m requested in mph",
+            "rain_in_per_hr": "Hourly rain accumulation (mm) / 25.4 over 1-hour bucket",
+            "snow_in_per_hr": "Hourly snowfall depth (cm) / 2.54 over 1-hour bucket",
+        },
+        "hourly": records,
+    }
+
+
 def fetch_hourly_forecast(lat: float, lon: float, forecast_hours: int = 48) -> dict[str, Any]:
     """
     Fetch hourly weather forecast from Open-Meteo for (lat, lon).
-    Uses Django cache keyed by 0.05-degree (~3 mile) grid cell to avoid duplicate calls.
+    Uses Django cache keyed by 0.01-degree grid cell to avoid duplicate calls.
     """
     grid_lat = round(float(lat), 2)
     grid_lon = round(float(lon), 2)
@@ -94,49 +141,102 @@ def fetch_hourly_forecast(lat: float, lon: float, forecast_hours: int = 48) -> d
         )
 
     data = resp.json()
-    hourly = data.get("hourly") or {}
-    times = hourly.get("time") or []
-    winds = hourly.get("wind_speed_10m") or []
-    wind_dirs = hourly.get("wind_direction_10m") or []
-    rains = hourly.get("rain") or []
-    snows = hourly.get("snowfall") or []
-    temps = hourly.get("temperature_2m") or []
-    codes = hourly.get("weather_code") or []
-
-    records = []
-    for idx, t_str in enumerate(times):
-        wind_val = winds[idx] if idx < len(winds) else None
-        wind_dir = wind_dirs[idx] if idx < len(wind_dirs) else None
-        rain_mm = rains[idx] if idx < len(rains) else None
-        snow_cm = snows[idx] if idx < len(snows) else None
-        temp_f = temps[idx] if idx < len(temps) else None
-        w_code = codes[idx] if idx < len(codes) else None
-
-        records.append(
-            {
-                "time": f"{t_str}:00Z" if len(t_str) == 16 else t_str,
-                "wind_mph": round(float(wind_val), 2) if wind_val is not None else None,
-                "wind_direction_deg": round(float(wind_dir), 1) if wind_dir is not None else None,
-                "rain_in_per_hr": round(float(rain_mm) / MM_PER_INCH, 4) if rain_mm is not None else None,
-                "snow_in_per_hr": round(float(snow_cm) / CM_PER_INCH, 4) if snow_cm is not None else None,
-                "temperature_f": round(float(temp_f), 1) if temp_f is not None else None,
-                "weather_code": int(w_code) if w_code is not None else None,
-            }
-        )
-
-    result = {
-        "latitude": grid_lat,
-        "longitude": grid_lon,
-        "retrieved_at": datetime.now(timezone.utc).isoformat(),
-        "unit_assumptions": {
-            "wind_mph": "Open-Meteo wind_speed_10m requested in mph",
-            "rain_in_per_hr": "Hourly rain accumulation (mm) / 25.4 over 1-hour bucket",
-            "snow_in_per_hr": "Hourly snowfall depth (cm) / 2.54 over 1-hour bucket",
-        },
-        "hourly": records,
-    }
+    result = _parse_openmeteo_location_payload(data, grid_lat, grid_lon)
     cache.set(cache_key, result, CACHE_TTL_SECONDS)
     return result
+
+
+def fetch_hourly_forecasts_batch(
+    cells: list[tuple[float, float]],
+    forecast_hours: int = 48,
+    chunk_size: int = BATCH_CHUNK_SIZE,
+) -> tuple[dict[tuple[float, float], dict[str, Any]], dict[tuple[float, float], str]]:
+    """
+    Fetch hourly forecasts for multiple (lat, lon) grid cells in batched Open-Meteo
+    multi-coordinate HTTP requests, reusing Django cache per cell.
+    """
+    forecasts_by_cell: dict[tuple[float, float], dict[str, Any]] = {}
+    errors_by_cell: dict[tuple[float, float], str] = {}
+
+    deduped: list[tuple[float, float]] = []
+    seen: set[tuple[float, float]] = set()
+    for lat, lon in cells:
+        cell = (round(float(lat), 2), round(float(lon), 2))
+        if cell not in seen:
+            seen.add(cell)
+            deduped.append(cell)
+
+    uncached: list[tuple[float, float]] = []
+    for cell in deduped:
+        cache_key = f"openmeteo:v2:{cell[0]}:{cell[1]}:{forecast_hours}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            forecasts_by_cell[cell] = cached
+        else:
+            uncached.append(cell)
+
+    if not uncached:
+        return forecasts_by_cell, errors_by_cell
+
+    session = _build_session()
+    clamped_hours = max(1, min(int(forecast_hours), 72))
+
+    for idx in range(0, len(uncached), chunk_size):
+        chunk = uncached[idx : idx + chunk_size]
+        params = {
+            "latitude": ",".join(str(c[0]) for c in chunk),
+            "longitude": ",".join(str(c[1]) for c in chunk),
+            "hourly": "wind_speed_10m,wind_direction_10m,rain,snowfall,temperature_2m,weather_code",
+            "wind_speed_unit": "mph",
+            "precipitation_unit": "mm",
+            "temperature_unit": "fahrenheit",
+            "timezone": "UTC",
+            "forecast_hours": clamped_hours,
+        }
+        try:
+            resp = session.get(OPEN_METEO_URL, params=params, timeout=12)
+        except requests.RequestException as exc:
+            logger.error("Open-Meteo batch request failed: %s", exc.__class__.__name__)
+            err_msg = "Failed to reach Open-Meteo weather forecast service."
+            for cell in chunk:
+                errors_by_cell[cell] = err_msg
+            continue
+
+        if resp.status_code != 200:
+            err_msg = f"Open-Meteo returned HTTP {resp.status_code}."
+            for cell in chunk:
+                errors_by_cell[cell] = err_msg
+            continue
+
+        payload = resp.json()
+        items: list[dict[str, Any]]
+        if isinstance(payload, list):
+            items = payload
+        elif isinstance(payload, dict) and len(chunk) == 1:
+            items = [payload]
+        else:
+            items = []
+
+        if len(items) != len(chunk):
+            logger.warning(
+                "Open-Meteo batch response length mismatch (%d vs %d); falling back to single fetch.",
+                len(items),
+                len(chunk),
+            )
+            for cell in chunk:
+                try:
+                    forecasts_by_cell[cell] = fetch_hourly_forecast(cell[0], cell[1], forecast_hours)
+                except ExternalAPIError as exc:
+                    errors_by_cell[cell] = str(exc)
+            continue
+
+        for cell, item in zip(chunk, items):
+            parsed = _parse_openmeteo_location_payload(item, cell[0], cell[1])
+            cache_key = f"openmeteo:v2:{cell[0]}:{cell[1]}:{forecast_hours}"
+            cache.set(cache_key, parsed, CACHE_TTL_SECONDS)
+            forecasts_by_cell[cell] = parsed
+
+    return forecasts_by_cell, errors_by_cell
 
 
 def match_forecast_to_timestamp(
@@ -218,25 +318,13 @@ def enrich_checkpoints_with_weather(
     Returns (enriched_checkpoints, weather_metadata).
     """
     # Deduplicate by rounded 0.01-degree grid cell so overlapping checkpoints share one request
-    unique_cells: dict[tuple[float, float], tuple[float, float]] = {}
-    for cp in checkpoints:
-        cell = (round(float(cp["latitude"]), 2), round(float(cp["longitude"]), 2))
-        unique_cells[cell] = cell
+    unique_cells: list[tuple[float, float]] = list(
+        {(round(float(cp["latitude"]), 2), round(float(cp["longitude"]), 2)) for cp in checkpoints}
+    )
 
-    forecasts_by_cell: dict[tuple[float, float], dict[str, Any]] = {}
-    errors_by_cell: dict[tuple[float, float], str] = {}
-
-    with ThreadPoolExecutor(max_workers=min(10, max(1, len(unique_cells)))) as pool:
-        future_map = {
-            pool.submit(fetch_hourly_forecast, cell[0], cell[1], forecast_hours): cell
-            for cell in unique_cells
-        }
-        for future in as_completed(future_map):
-            cell = future_map[future]
-            try:
-                forecasts_by_cell[cell] = future.result()
-            except ExternalAPIError as exc:
-                errors_by_cell[cell] = str(exc)
+    forecasts_by_cell, errors_by_cell = fetch_hourly_forecasts_batch(
+        unique_cells, forecast_hours=forecast_hours
+    )
 
     enriched = []
     available_count = 0
