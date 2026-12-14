@@ -1001,8 +1001,8 @@
 
 /* Footer */
 .footer {
-  background: #172421;
-  color: rgba(250, 251, 248, 0.8);
+  background: linear-gradient(155deg, #087F78 0%, #055752 100%);
+  color: rgba(250, 251, 248, 0.88);
   padding: 56px 56px 28px;
 }
 
@@ -1048,9 +1048,9 @@
   max-width: 100%;
   margin: 36px auto 0;
   padding-top: 20px;
-  border-top: 1px solid rgba(250, 251, 248, 0.12);
+  border-top: 1px solid rgba(250, 251, 248, 0.18);
   font-size: 12px;
-  color: rgba(250, 251, 248, 0.55);
+  color: rgba(250, 251, 248, 0.72);
 }
 
 @media (max-width: 1024px) {
