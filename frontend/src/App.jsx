@@ -25,7 +25,7 @@ export default function App() {
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/planner" element={<PlannerPage />} />
-          <Route path="/analysis" element={<RouteAnalysisPage />} />
+          <Route path="/analysis" element={<Navigate to="/history" replace />} />
           <Route path="/weather" element={<WeatherIntelligencePage />} />
           <Route path="/journeys/:id" element={<JourneyDetailPage />} />
           <Route path="/history" element={<HistoryPage />} />

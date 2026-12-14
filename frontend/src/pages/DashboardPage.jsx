@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   ShieldCheck,
@@ -10,21 +10,16 @@ import {
   Plus,
 } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
-import PlannerForm from '../components/PlannerForm/PlannerForm';
 import { useAuth } from '../context/AuthContext';
-import { extractApiError, generateRoutes, listJourneys } from '../api/client';
+import { extractApiError, listJourneys } from '../api/client';
 import { formatDateTime } from '../utils/risk';
 import styles from './DashboardPage.module.css';
 
 export default function DashboardPage() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const [recentJourneys, setRecentJourneys] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
   const [listError, setListError] = useState(null);
-
-  const [planning, setPlanning] = useState(false);
-  const [planError, setPlanError] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -42,19 +37,6 @@ export default function DashboardPage() {
       active = false;
     };
   }, []);
-
-  const handleQuickPlan = async (payload) => {
-    setPlanning(true);
-    setPlanError(null);
-    try {
-      const journey = await generateRoutes(payload);
-      navigate(`/journeys/${journey.id}`, { state: { journey } });
-    } catch (err) {
-      setPlanError(extractApiError(err, 'Route generation failed.'));
-    } finally {
-      setPlanning(false);
-    }
-  };
 
   const totalCount = recentJourneys.length;
   const safeCount = recentJourneys.filter((j) => j.safe_route_available).length;
@@ -162,28 +144,21 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        {/* Quick Journey Planner */}
+        {/* Quick Action Banner to Route Planner (no duplicate form) */}
         <section className={styles.plannerSection}>
           <div className={styles.sectionHeader}>
             <div>
               <h3>Plan a Weather-Aware Journey</h3>
               <p>
-                Evaluates up to 3 real Mapbox driving corridors with load-dependent wind &amp;
-                precipitation rules.
+                Open the split-screen Route Planner to evaluate up to 3 real Mapbox corridors
+                against 0–48h forecasts and load-weight rules.
               </p>
             </div>
-            <Link to="/planner" className={styles.linkAction}>
-              <span>Full Split-Screen Planner</span>
-              <ArrowRight size={14} />
+            <Link to="/planner" className={styles.emptyBtn}>
+              <Plus size={15} />
+              <span>Open Route Planner</span>
             </Link>
           </div>
-
-          <PlannerForm
-            onSubmit={handleQuickPlan}
-            loading={planning}
-            apiError={planError}
-            compact
-          />
         </section>
 
         {/* Recent Route Analyses */}
@@ -208,8 +183,8 @@ export default function DashboardPage() {
               <Compass size={28} className={styles.emptyIcon} />
               <h4>No saved journeys yet</h4>
               <p>
-                Plan your first trip above to see distance-weighted risk breakdowns, checkpoint
-                ETAs, and recommended routes.
+                Plan your first trip to see distance-weighted risk breakdowns, checkpoint ETAs, and
+                recommended routes.
               </p>
               <Link to="/planner" className={styles.emptyBtn}>
                 <Plus size={15} />
