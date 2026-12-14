@@ -8,22 +8,215 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  padding: 12px 16px;
+  padding: 14px 18px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 14px;
   flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
 }
 
-.selectorBar label {
+.selectorInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.selectorLabel {
+  font-size: 11px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
 }
 
-.selectorBar select {
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
+.selectorValue {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.changeCorridorBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-medium);
   background: var(--bg-app);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 13px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.changeCorridorBtn:hover {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(23, 36, 33, 0.45);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.modalCard {
+  width: 100%;
+  max-width: 560px;
+  max-height: 82vh;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modalHeader {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modalHeader h2 {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.modalHeader p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.modalCloseBtn {
+  background: var(--bg-secondary);
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--text-primary);
+}
+
+.modalSearchWrap {
+  position: relative;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-app);
+}
+
+.modalSearchIcon {
+  position: absolute;
+  left: 32px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.modalSearchInput {
+  width: 100%;
+  padding: 9px 14px 9px 34px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.modalSearchInput:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+.modalList {
+  padding: 12px 20px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.corridorOption {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  background: var(--bg-app);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.corridorOption:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-surface);
+}
+
+.corridorOptionActive {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+}
+
+.corridorOptionMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.corridorOptionMain strong {
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+
+.corridorOptionMain span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.corridorOptionRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.statusPill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.statusSafe {
+  background: var(--risk-low-bg);
+  color: var(--risk-low-text);
+}
+
+.statusDanger {
+  background: var(--risk-no-travel-bg);
+  color: var(--risk-no-travel-text);
+}
+
+.activeCheck {
+  color: var(--accent-primary);
 }
 
 .skeletonBox {

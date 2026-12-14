@@ -9,7 +9,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import { CloudSun, Plus } from 'lucide-react';
+import { CloudSun, Plus, ChevronDown, Check, X, Search } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
 import RouteMap from '../components/RouteMap/RouteMap';
 import ForecastSlider from '../components/ForecastSlider/ForecastSlider';
@@ -24,6 +24,8 @@ export default function WeatherIntelligencePage() {
   const [selectedRouteId, setSelectedRouteId] = useState(null);
   const [forecastHour, setForecastHour] = useState(0);
   const [weatherMode, setWeatherMode] = useState('combined');
+  const [corridorModalOpen, setCorridorModalOpen] = useState(false);
+  const [corridorSearch, setCorridorSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -105,20 +107,116 @@ export default function WeatherIntelligencePage() {
       subtitle="0–48 hour corridor wind, rain, snowfall, and checkpoint risk timeline"
     >
       <div className={styles.stack}>
-        {journeysList.length > 1 && (
+        {journeysList.length > 0 && journey && (
           <div className={styles.selectorBar}>
-            <label htmlFor="weather-journey-select">Corridor:</label>
-            <select
-              id="weather-journey-select"
-              value={journey?.id || ''}
-              onChange={(e) => handleSwitchJourney(e.target.value)}
-            >
-              {journeysList.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.origin_name} → {j.destination_name}
-                </option>
-              ))}
-            </select>
+            <div className={styles.selectorInfo}>
+              <span className={styles.selectorLabel}>Active Corridor</span>
+              <strong className={styles.selectorValue}>
+                {journey.origin_name} → {journey.destination_name}
+              </strong>
+            </div>
+            {journeysList.length > 1 && (
+              <button
+                type="button"
+                className={styles.changeCorridorBtn}
+                onClick={() => {
+                  setCorridorSearch('');
+                  setCorridorModalOpen(true);
+                }}
+              >
+                <span>Switch Corridor ({journeysList.length})</span>
+                <ChevronDown size={15} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {corridorModalOpen && (
+          <div
+            className={styles.modalBackdrop}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="corridor-modal-title"
+            onClick={() => setCorridorModalOpen(false)}
+          >
+            <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+              <div className={styles.modalHeader}>
+                <div>
+                  <h2 id="corridor-modal-title">Select Corridor</h2>
+                  <p>Choose a saved journey to inspect its 48-hour weather timeline.</p>
+                </div>
+                <button
+                  type="button"
+                  className={styles.modalCloseBtn}
+                  onClick={() => setCorridorModalOpen(false)}
+                  aria-label="Close corridor selector"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className={styles.modalSearchWrap}>
+                <Search size={15} className={styles.modalSearchIcon} />
+                <input
+                  type="text"
+                  className={styles.modalSearchInput}
+                  placeholder="Filter by origin or destination..."
+                  value={corridorSearch}
+                  onChange={(e) => setCorridorSearch(e.target.value)}
+                />
+              </div>
+
+              <div className={styles.modalList}>
+                {journeysList
+                  .filter((j) => {
+                    const q = corridorSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      j.origin_name.toLowerCase().includes(q) ||
+                      j.destination_name.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((j) => {
+                    const isActive = j.id === journey?.id;
+                    return (
+                      <button
+                        key={j.id}
+                        type="button"
+                        className={`${styles.corridorOption} ${
+                          isActive ? styles.corridorOptionActive : ''
+                        }`}
+                        onClick={() => {
+                          setCorridorModalOpen(false);
+                          if (j.id !== journey?.id) {
+                            handleSwitchJourney(j.id);
+                          }
+                        }}
+                      >
+                        <div className={styles.corridorOptionMain}>
+                          <strong>
+                            {j.origin_name} → {j.destination_name}
+                          </strong>
+                          <span>
+                            Departs {formatDateTime(j.departure_time)} ·{' '}
+                            {Number(j.load_weight_lb).toLocaleString()} lb ·{' '}
+                            {j.sampling_interval_miles} mi
+                          </span>
+                        </div>
+                        <div className={styles.corridorOptionRight}>
+                          <span
+                            className={`${styles.statusPill} ${
+                              j.safe_route_available ? styles.statusSafe : styles.statusDanger
+                            }`}
+                          >
+                            {j.safe_route_available ? 'Safe' : 'No Travel'}
+                          </span>
+                          {isActive && <Check size={16} className={styles.activeCheck} />}
+                        </div>
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
           </div>
         )}
 
