@@ -12,6 +12,7 @@ export default function PlannerPage() {
   const [journey, setJourney] = useState(null);
   const [selectedRouteId, setSelectedRouteId] = useState(null);
   const [forecastHour, setForecastHour] = useState(null);
+  const [weatherMode, setWeatherMode] = useState('combined');
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState(null);
 
@@ -68,17 +69,22 @@ export default function PlannerPage() {
               recommendedRouteId={journey.recommendation?.recommended_route_id}
               selectedRouteId={selectedRoute?.route_id}
               onSelectRoute={setSelectedRouteId}
+              referenceTime={journey.created_at}
               departureTime={journey.departure_time}
               loadWeightLb={journey.load_weight_lb}
               forecastHour={forecastHour}
+              weatherMode={weatherMode}
             />
 
             <ForecastSlider
               route={selectedRoute}
+              referenceTime={journey.created_at}
               departureTime={journey.departure_time}
               loadWeightLb={journey.load_weight_lb}
               forecastHour={forecastHour}
               onChangeHour={setForecastHour}
+              weatherMode={weatherMode}
+              onChangeWeatherMode={setWeatherMode}
             />
 
             <JourneyDetailsPanel

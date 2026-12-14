@@ -4,10 +4,11 @@ export const RISK_LEVELS = {
   HIGH: { label: 'High', color: '#f97316', order: 3 },
   SEVERE: { label: 'Severe', color: '#ef4444', order: 4 },
   NO_TRAVEL: { label: 'No Travel', color: '#991b1b', order: 5 },
-  UNKNOWN: { label: 'Unavailable', color: '#64748b', order: 0 },
+  UNKNOWN: { label: 'Unknown', color: '#64748b', order: 0 },
 };
 
-export const ROUTE_COLORS = ['#2563eb', '#8b5cf6', '#0d9488'];
+// Route 1: Blue, Route 2: Purple, Route 3: Orange
+export const ROUTE_COLORS = ['#2563eb', '#8b5cf6', '#f97316'];
 
 export function getRiskMeta(level) {
   return RISK_LEVELS[level] || RISK_LEVELS.UNKNOWN;
@@ -20,6 +21,7 @@ export function formatDateTime(isoString) {
   return dt.toLocaleString(undefined, {
     month: 'short',
     day: 'numeric',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -32,22 +34,23 @@ export function formatNumber(val, decimals = 1, unit = '') {
   return `${Number(val).toFixed(decimals)}${unit ? ` ${unit}` : ''}`;
 }
 
-/**
- * Evaluate checkpoint risk client-side for interactive 0-48h slider previews
- * using the exact Spotter AI assessment thresholds.
- */
-export function classifyCheckpointClient(windMph, rainInHr, snowInHr, loadWeightLb) {
-  const classifyWind = (w) => {
+export function classifyCheckpointDetailed(windMph, rainInHr, snowInHr, loadWeightLb) {
+  const classifyBaseWind = (w) => {
     if (w === null || w === undefined) return 'UNKNOWN';
     if (w >= 55) return 'NO_TRAVEL';
-    if (w >= 45 && w < 55) {
-      return loadWeightLb && loadWeightLb > 30000 ? 'NO_TRAVEL' : 'SEVERE';
-    }
-    if (w >= 35 && w < 45) {
-      return loadWeightLb && loadWeightLb > 40000 ? 'SEVERE' : 'HIGH';
-    }
-    if (w >= 25 && w < 35) return 'MODERATE';
+    if (w >= 45) return 'SEVERE';
+    if (w >= 35) return 'HIGH';
+    if (w >= 25) return 'MODERATE';
     return 'LOW';
+  };
+
+  const classifyLoadWind = (w) => {
+    const base = classifyBaseWind(w);
+    if (base === 'UNKNOWN') return 'UNKNOWN';
+    if (w >= 55) return 'NO_TRAVEL';
+    if (w >= 45 && w < 55 && loadWeightLb && loadWeightLb > 30000) return 'NO_TRAVEL';
+    if (w >= 35 && w < 45 && loadWeightLb && loadWeightLb > 40000) return 'SEVERE';
+    return base;
   };
 
   const classifyRain = (r) => {
@@ -68,56 +71,121 @@ export function classifyCheckpointClient(windMph, rainInHr, snowInHr, loadWeight
     return 'LOW';
   };
 
-  const risks = [classifyWind(windMph), classifyRain(rainInHr), classifySnow(snowInHr)];
-  const known = risks.filter((r) => r !== 'UNKNOWN');
-  if (known.length === 0) return 'UNKNOWN';
-  const highest = known.reduce((acc, cur) =>
-    getRiskMeta(cur).order > getRiskMeta(acc).order ? cur : acc
-  );
-  if (known.length < 3 && getRiskMeta(highest).order <= 1) {
-    return 'UNKNOWN';
+  const baseWind = classifyBaseWind(windMph);
+  const loadWind = classifyLoadWind(windMph);
+  const rainRisk = classifyRain(rainInHr);
+  const snowRisk = classifySnow(snowInHr);
+
+  const baseKnown = [baseWind, rainRisk, snowRisk].filter((r) => r !== 'UNKNOWN');
+  let baseWeatherRisk = 'UNKNOWN';
+  if (baseKnown.length > 0) {
+    const highestBase = baseKnown.reduce((acc, cur) =>
+      getRiskMeta(cur).order > getRiskMeta(acc).order ? cur : acc
+    );
+    baseWeatherRisk =
+      baseKnown.length < 3 && getRiskMeta(highestBase).order <= 1 ? 'UNKNOWN' : highestBase;
   }
-  return highest;
+
+  let overallRisk = baseWeatherRisk;
+  if (loadWind !== 'UNKNOWN') {
+    if (baseWeatherRisk === 'UNKNOWN') {
+      overallRisk = getRiskMeta(loadWind).order > 1 ? loadWind : 'UNKNOWN';
+    } else if (getRiskMeta(loadWind).order > getRiskMeta(baseWeatherRisk).order) {
+      overallRisk = loadWind;
+    }
+  }
+
+  const loadOverrideApplied =
+    baseWind !== 'UNKNOWN' && getRiskMeta(loadWind).order > getRiskMeta(baseWind).order;
+
+  let reason = `Classified ${overallRisk}.`;
+  if (overallRisk === 'UNKNOWN') {
+    reason = 'Incomplete or unavailable forecast data; cannot classify as safe.';
+  } else if (loadOverrideApplied) {
+    reason = `Load override escalated wind risk from ${baseWind} to ${loadWind} (wind ${Number(
+      windMph
+    ).toFixed(1)} mph, load ${Number(loadWeightLb).toLocaleString()} lb).`;
+  } else {
+    const drivers = [];
+    if (loadWind === overallRisk && windMph != null) drivers.push(`wind ${Number(windMph).toFixed(1)} mph`);
+    if (rainRisk === overallRisk && rainInHr != null) drivers.push(`rain ${Number(rainInHr).toFixed(2)} in/hr`);
+    if (snowRisk === overallRisk && snowInHr != null) drivers.push(`snow ${Number(snowInHr).toFixed(2)} in/hr`);
+    if (drivers.length) {
+      reason = `Classified ${overallRisk} driven by ${drivers.join(', ')}.`;
+    }
+  }
+
+  return {
+    baseWeatherRisk,
+    overallRisk,
+    loadOverrideApplied,
+    reason,
+  };
+}
+
+export function classifyCheckpointClient(windMph, rainInHr, snowInHr, loadWeightLb) {
+  return classifyCheckpointDetailed(windMph, rainInHr, snowInHr, loadWeightLb).overallRisk;
 }
 
 /**
  * Compute normalized weather intensity (0..1) from real measurements for Mapbox heatmap.
+ * Supports mode: 'combined' | 'wind' | 'rain' | 'snow'.
  */
-export function computeWeatherIntensity(windMph, rainInHr, snowInHr) {
-  if (windMph == null && rainInHr == null && snowInHr == null) {
+export function computeWeatherIntensity(windMph, rainInHr, snowInHr, mode = 'combined') {
+  const wNorm = windMph != null ? Math.min(1, windMph / 55) : null;
+  const rNorm = rainInHr != null ? Math.min(1, rainInHr / 1.0) : null;
+  const sNorm = snowInHr != null ? Math.min(1, snowInHr / 3.0) : null;
+
+  if (mode === 'wind') {
+    return wNorm !== null ? Math.max(0.18, wNorm) : 0;
+  }
+  if (mode === 'rain') {
+    return rNorm !== null ? (rNorm > 0 ? Math.max(0.22, rNorm) : 0.12) : 0;
+  }
+  if (mode === 'snow') {
+    return sNorm !== null ? (sNorm > 0 ? Math.max(0.22, sNorm) : 0.12) : 0;
+  }
+
+  if (wNorm === null && rNorm === null && sNorm === null) {
     return 0;
   }
-  const wNorm = windMph != null ? Math.min(1, windMph / 55) : 0;
-  const rNorm = rainInHr != null ? Math.min(1, rainInHr / 1.0) : 0;
-  const sNorm = snowInHr != null ? Math.min(1, snowInHr / 3.0) : 0;
-  // Minimum 0.18 floor when valid measurements exist so calm/low conditions remain visible on the heatmap
-  return Math.max(0.18, wNorm, rNorm, sNorm);
+  return Math.max(0.18, wNorm || 0, rNorm || 0, sNorm || 0);
 }
 
 /**
- * Resolve checkpoint weather at a specific forecast hour offset (0..48) from departure,
+ * Resolve checkpoint weather at a specific forecast hour offset (0..48) from referenceIso,
  * or return the checkpoint's arrival-matched weather when hourOffset === null.
  */
-export function getCheckpointWeatherAtHour(checkpoint, departureIso, hourOffset, loadWeightLb) {
+export function getCheckpointWeatherAtHour(checkpoint, referenceIso, hourOffset, loadWeightLb) {
   if (hourOffset === null || hourOffset === undefined) {
+    const detailed = classifyCheckpointDetailed(
+      checkpoint.weather?.wind_mph,
+      checkpoint.weather?.rain_in_per_hr,
+      checkpoint.weather?.snow_in_per_hr,
+      loadWeightLb
+    );
     return {
       ...(checkpoint.weather || {}),
-      overall_risk: checkpoint.risk?.overall_risk || 'UNKNOWN',
+      base_weather_risk: checkpoint.risk?.base_weather_risk || detailed.baseWeatherRisk,
+      overall_risk: checkpoint.risk?.overall_risk || detailed.overallRisk,
+      risk_reason: checkpoint.risk?.risk_reason || detailed.reason,
     };
   }
 
   const hourly = checkpoint.hourly_forecast || [];
-  if (!hourly.length || !departureIso) {
+  if (!hourly.length || !referenceIso) {
     return {
       available: false,
       wind_mph: null,
       rain_in_per_hr: null,
       snow_in_per_hr: null,
+      base_weather_risk: 'UNKNOWN',
       overall_risk: 'UNKNOWN',
+      risk_reason: 'Forecast unavailable for this time slice.',
     };
   }
 
-  const targetMs = new Date(departureIso).getTime() + hourOffset * 3600 * 1000;
+  const targetMs = new Date(referenceIso).getTime() + hourOffset * 3600 * 1000;
   let best = null;
   let bestDiff = Infinity;
   for (const rec of hourly) {
@@ -136,11 +204,13 @@ export function getCheckpointWeatherAtHour(checkpoint, departureIso, hourOffset,
       wind_mph: null,
       rain_in_per_hr: null,
       snow_in_per_hr: null,
+      base_weather_risk: 'UNKNOWN',
       overall_risk: 'UNKNOWN',
+      risk_reason: 'Target forecast hour is outside the provider horizon.',
     };
   }
 
-  const risk = classifyCheckpointClient(
+  const detailed = classifyCheckpointDetailed(
     best.wind_mph,
     best.rain_in_per_hr,
     best.snow_in_per_hr,
@@ -154,6 +224,8 @@ export function getCheckpointWeatherAtHour(checkpoint, departureIso, hourOffset,
     rain_in_per_hr: best.rain_in_per_hr,
     snow_in_per_hr: best.snow_in_per_hr,
     temperature_f: best.temperature_f,
-    overall_risk: risk,
+    base_weather_risk: detailed.baseWeatherRisk,
+    overall_risk: detailed.overallRisk,
+    risk_reason: detailed.reason,
   };
 }

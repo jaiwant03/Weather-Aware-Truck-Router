@@ -1,33 +1,43 @@
 """
 Route Recommendation Engine.
 
-Implements strict lexicographical safety priority:
-1. Hard safety constraint: Exclude routes with NO_TRAVEL exposure when feasible alternatives exist.
-   If ALL routes have NO_TRAVEL exposure, report that no route is currently safe to recommend.
-2. Fewest Severe miles.
-3. Fewest High miles.
-4. Lowest average risk.
-5. Shortest travel time.
+Implements strict Spotter AI safety-first lexicographical priority:
+1. Exclude routes containing NO_TRAVEL segments from safe recommendations.
+2. Exclude routes with incomplete essential weather coverage from safe recommendations.
+3. Rank eligible routes lexicographically by:
+   (severe_miles, high_miles, average_risk, duration_seconds)
 """
 
 from typing import Any
 
 
+def _is_eligible_safe(route: dict[str, Any]) -> bool:
+    rs = route.get("risk_summary") or {}
+    no_travel = float(rs.get("no_travel_miles", 0.0))
+    unassessed = float(rs.get("unassessed_miles", 0.0))
+    coverage = float(rs.get("forecast_coverage_ratio", 0.0))
+    return no_travel == 0.0 and unassessed == 0.0 and coverage >= 0.9999
+
+
 def _route_sort_key(route: dict[str, Any]) -> tuple:
-    summary = route.get("risk_summary") or {}
-    no_travel_miles = float(summary.get("no_travel_miles", 0.0))
-    severe_miles = float(summary.get("severe_risk_miles", 0.0))
-    high_miles = float(summary.get("high_risk_miles", 0.0))
-    avg_risk = summary.get("average_risk")
-    avg_risk_val = float(avg_risk) if avg_risk is not None else float("inf")
-    duration_sec = float(route.get("duration_seconds", 0.0))
+    rs = route.get("risk_summary") or {}
+    eligible = _is_eligible_safe(route)
+    no_travel = float(rs.get("no_travel_miles", 0.0))
+    severe = float(rs.get("severe_risk_miles", 0.0))
+    high = float(rs.get("high_risk_miles", 0.0))
+    avg_raw = rs.get("average_risk_raw")
+    if avg_raw is None:
+        avg_raw = rs.get("average_risk")
+    avg_val = float(avg_raw) if avg_raw is not None else float("inf")
+    dur_sec = float(route.get("duration_seconds", 0.0))
 
     return (
-        1 if no_travel_miles > 0 else 0,
-        severe_miles,
-        high_miles,
-        avg_risk_val,
-        duration_sec,
+        0 if eligible else 1,
+        1 if no_travel > 0 else 0,
+        severe,
+        high,
+        avg_val,
+        dur_sec,
     )
 
 
@@ -48,106 +58,107 @@ def recommend_routes(routes: list[dict[str, Any]]) -> dict[str, Any]:
         }
 
     ranked = sorted(routes, key=_route_sort_key)
-    feasible = [r for r in ranked if float((r.get("risk_summary") or {}).get("no_travel_miles", 0.0)) == 0.0]
-    blocked = [r for r in ranked if float((r.get("risk_summary") or {}).get("no_travel_miles", 0.0)) > 0.0]
+    eligible = [r for r in ranked if _is_eligible_safe(r)]
+    blocked = [
+        r for r in ranked
+        if float((r.get("risk_summary") or {}).get("no_travel_miles", 0.0)) > 0.0
+    ]
+    incomplete = [
+        r for r in ranked
+        if float((r.get("risk_summary") or {}).get("unassessed_miles", 0.0)) > 0.0
+        or float((r.get("risk_summary") or {}).get("forecast_coverage_ratio", 0.0)) < 0.9999
+    ]
 
     safety_warnings: list[str] = []
     reasons: list[str] = []
 
     for r in blocked:
         rs = r.get("risk_summary") or {}
-        nt_miles = rs.get("no_travel_miles", 0.0)
         label = r.get("label") or r.get("route_id")
         safety_warnings.append(
-            f"{label} has {nt_miles:.2f} NO_TRAVEL miles and violates hard safety thresholds."
+            f"{label} contains {rs.get('no_travel_miles', 0.0):.2f} NO_TRAVEL miles "
+            "and is excluded from safe recommendations."
         )
 
-    # Check forecast coverage across all routes
-    incomplete_routes = [
-        r for r in ranked
-        if float((r.get("risk_summary") or {}).get("forecast_coverage_ratio", 0.0)) < 1.0
-        or float((r.get("risk_summary") or {}).get("unassessed_miles", 0.0)) > 0.0
-    ]
+    if incomplete:
+        safety_warnings.append(
+            f"{len(incomplete)} route(s) have incomplete weather forecast coverage "
+            "and cannot be recommended as safe."
+        )
 
-    if not feasible:
+    if not eligible:
         confidence = "LOW"
-        safety_warnings.insert(
-            0,
-            "CRITICAL SAFETY ALERT: Every available route contains NO_TRAVEL weather exposure. "
-            "No route is currently safe to recommend. Delay departure or await improved conditions.",
-        )
-        ranking_explanation = (
-            "All available route alternatives contain NO_TRAVEL segments (extreme wind, rain, snow, "
-            "or load-restricted wind). In accordance with Spotter AI safety policy, no route is recommended."
-        )
+        if blocked:
+            ranking_explanation = (
+                "No safe route available for the selected departure time and load weight. "
+                "Consider changing the departure time or reviewing the truck load weight."
+            )
+            safety_warnings.insert(
+                0,
+                "No safe route available for the selected departure time and load weight. "
+                "Try adjusting your departure time or reviewing your load weight.",
+            )
+        else:
+            ranking_explanation = (
+                "No route has complete weather forecast coverage for safe recommendation. "
+                "Adjust departure time within the 48-hour forecast window and retry."
+            )
         recommended_id = None
         safe_available = False
     else:
-        best = feasible[0]
+        best = eligible[0]
         recommended_id = best.get("route_id")
         safe_available = True
+        confidence = "HIGH"
         best_rs = best.get("risk_summary") or {}
         best_label = best.get("label") or recommended_id
 
-        coverage = float(best_rs.get("forecast_coverage_ratio", 0.0))
-        if coverage >= 0.99:
-            confidence = "HIGH"
-        elif coverage >= 0.70:
-            confidence = "MEDIUM"
-        else:
-            confidence = "LOW"
-
         reasons.append(
-            f"Zero NO_TRAVEL exposure along the {best.get('distance_miles', 0):.1f}-mile corridor."
+            f"100% weather coverage with zero NO_TRAVEL exposure across "
+            f"{best.get('distance_miles', 0):.1f} miles."
         )
         reasons.append(
-            f"Lowest severe-weather exposure ({best_rs.get('severe_risk_miles', 0):.2f} severe miles, "
-            f"{best_rs.get('high_risk_miles', 0):.2f} high-risk miles)."
+            f"Severe: {best_rs.get('severe_risk_miles', 0):.2f} mi, "
+            f"High: {best_rs.get('high_risk_miles', 0):.2f} mi, "
+            f"Distance-weighted avg risk: {best_rs.get('average_risk', 0):.2f}."
         )
-        avg_risk = best_rs.get("average_risk")
-        if avg_risk is not None:
-            reasons.append(f"Distance-weighted average risk score: {avg_risk:.2f} / 5.00.")
 
-        if len(feasible) > 1:
-            runner_up = feasible[1]
+        if len(eligible) > 1:
+            runner_up = eligible[1]
             ru_rs = runner_up.get("risk_summary") or {}
             ru_label = runner_up.get("label") or runner_up.get("route_id")
             if float(best_rs.get("severe_risk_miles", 0.0)) < float(ru_rs.get("severe_risk_miles", 0.0)):
                 reasons.append(
-                    f"Selected over {ru_label} due to fewer severe-risk miles "
+                    f"Selected over {ru_label} due to fewer Severe miles "
                     f"({best_rs.get('severe_risk_miles', 0):.2f} vs {ru_rs.get('severe_risk_miles', 0):.2f})."
                 )
             elif float(best_rs.get("high_risk_miles", 0.0)) < float(ru_rs.get("high_risk_miles", 0.0)):
                 reasons.append(
-                    f"Selected over {ru_label} due to fewer high-risk miles "
+                    f"Selected over {ru_label} due to fewer High miles "
                     f"({best_rs.get('high_risk_miles', 0):.2f} vs {ru_rs.get('high_risk_miles', 0):.2f})."
                 )
-            elif (best_rs.get("average_risk") or float("inf")) < (ru_rs.get("average_risk") or float("inf")):
+            elif (best_rs.get("average_risk_raw") or float("inf")) < (
+                ru_rs.get("average_risk_raw") or float("inf")
+            ):
                 reasons.append(
                     f"Selected over {ru_label} due to lower average risk "
                     f"({best_rs.get('average_risk')} vs {ru_rs.get('average_risk')})."
                 )
             else:
                 reasons.append(
-                    f"Selected over {ru_label} on travel-time tie-breaker after equal weather risk."
+                    f"Selected over {ru_label} on shortest travel time after equal weather risk."
                 )
 
         if float(best_rs.get("severe_risk_miles", 0.0)) > 0:
             safety_warnings.append(
-                f"{best_label} still includes {best_rs.get('severe_risk_miles', 0):.2f} SEVERE miles. "
+                f"{best_label} includes {best_rs.get('severe_risk_miles', 0):.2f} SEVERE miles. "
                 "Exercise heightened caution and monitor live advisories."
             )
 
         ranking_explanation = (
-            f"{best_label} is recommended based on Spotter AI safety priority "
-            "(1. No NO_TRAVEL exposure, 2. Fewest Severe miles, 3. Fewest High miles, "
-            "4. Lowest average risk, 5. Shortest travel time)."
-        )
-
-    if incomplete_routes:
-        safety_warnings.append(
-            f"Incomplete forecast coverage on {len(incomplete_routes)} route(s); "
-            "unassessed miles are tracked separately and reduce recommendation confidence."
+            f"{best_label} is recommended based on Spotter AI safety priority: "
+            "(1) Fewest Severe miles, (2) Fewest High miles, (3) Lowest average risk, "
+            "(4) Shortest travel time, with NO_TRAVEL and incomplete-coverage routes excluded."
         )
 
     comparison = []

@@ -24,14 +24,17 @@ export default function RouteComparison({
         <div>
           <h2 className={styles.title}>Route Alternatives Comparison</h2>
           <p className={styles.subtitle}>
-            Ranked by Spotter AI safety priority: No-Travel exclusion, fewest Severe miles,
-            fewest High miles, lowest average risk, then shortest travel time.
+            Ranked by Spotter AI safety priority: No-Travel &amp; incomplete-coverage exclusion,
+            fewest Severe miles, fewest High miles, lowest average risk, then shortest travel time.
           </p>
         </div>
         {!safeAvailable && (
           <div className={styles.noSafeBanner} role="alert">
             <Ban size={16} />
-            <span>No route is currently safe to recommend (NO_TRAVEL exposure on all routes)</span>
+            <span>
+              No safe route available for the selected departure time and load weight. Try changing
+              the departure time or reviewing the load weight.
+            </span>
           </div>
         )}
       </div>
@@ -50,6 +53,9 @@ export default function RouteComparison({
           const hasNoTravel = Number(rs.no_travel_miles || 0) > 0;
           const isSelected = selectedRouteId === route.route_id;
           const routeColor = ROUTE_COLORS[idx % ROUTE_COLORS.length];
+          const coveragePct = Math.round(Number(rs.forecast_coverage_ratio ?? 0) * 100);
+          const coverageComplete =
+            coveragePct >= 100 && Number(rs.unassessed_miles || 0) === 0;
 
           return (
             <div
@@ -57,16 +63,6 @@ export default function RouteComparison({
               className={`${styles.card} ${isSelected ? styles.cardSelected : ''} ${
                 isRecommended ? styles.cardRecommended : ''
               }`}
-              onClick={() => onSelectRoute(route.route_id)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onSelectRoute(route.route_id);
-                }
-              }}
-              aria-pressed={isSelected}
             >
               <div className={styles.cardTop}>
                 <div className={styles.routeTitleRow}>
@@ -146,16 +142,26 @@ export default function RouteComparison({
                 </div>
               </div>
 
-              {Number(rs.unassessed_miles || 0) > 0 && (
-                <div className={styles.unassessedNote}>
-                  Unassessed miles (missing forecast):{' '}
-                  <strong className="mono">{Number(rs.unassessed_miles).toFixed(1)} mi</strong>
-                </div>
-              )}
+              <div className={styles.coverageRow}>
+                <span>Weather Coverage:</span>
+                <strong className={coverageComplete ? styles.covOk : styles.covWarn}>
+                  {coverageComplete ? '100% Complete' : `Incomplete (${coveragePct}%)`}
+                </strong>
+              </div>
 
               <div className={styles.cardFooter}>
-                <RiskBadge level={rs.max_risk} size="sm" />
-                <span className={styles.weatherSummary}>{route.weather_summary}</span>
+                <div className={styles.maxRiskWrap}>
+                  <span className={styles.maxLabel}>Max:</span>
+                  <RiskBadge level={rs.max_risk} size="sm" />
+                </div>
+                <button
+                  type="button"
+                  className={`${styles.selectBtn} ${isSelected ? styles.selectBtnActive : ''}`}
+                  onClick={() => onSelectRoute(route.route_id)}
+                  aria-pressed={isSelected}
+                >
+                  {isSelected ? 'Selected on Map' : `Select ${route.label}`}
+                </button>
               </div>
             </div>
           );

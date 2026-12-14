@@ -15,11 +15,16 @@ import styles from './RouteMap.module.css';
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN || '';
 
-function buildCheckpointGeoJson(route, departureTime, forecastHour, loadWeightLb) {
+function buildCheckpointGeoJson(route, referenceTime, forecastHour, loadWeightLb, weatherMode) {
   if (!route) return { type: 'FeatureCollection', features: [] };
   const features = (route.checkpoints || []).map((cp) => {
-    const w = getCheckpointWeatherAtHour(cp, departureTime, forecastHour, loadWeightLb);
-    const intensity = computeWeatherIntensity(w.wind_mph, w.rain_in_per_hr, w.snow_in_per_hr);
+    const w = getCheckpointWeatherAtHour(cp, referenceTime, forecastHour, loadWeightLb);
+    const intensity = computeWeatherIntensity(
+      w.wind_mph,
+      w.rain_in_per_hr,
+      w.snow_in_per_hr,
+      weatherMode
+    );
     const riskMeta = getRiskMeta(w.overall_risk);
     return {
       type: 'Feature',
@@ -32,7 +37,9 @@ function buildCheckpointGeoJson(route, departureTime, forecastHour, loadWeightLb
         checkpoint_type: cp.checkpoint_type,
         distance_miles: cp.distance_from_origin_miles,
         arrival_time: cp.estimated_arrival_time,
+        base_weather_risk: w.base_weather_risk || 'UNKNOWN',
         overall_risk: w.overall_risk,
+        risk_reason: w.risk_reason || '',
         risk_color: riskMeta.color,
         intensity,
         wind_mph: w.wind_mph,
@@ -45,14 +52,35 @@ function buildCheckpointGeoJson(route, departureTime, forecastHour, loadWeightLb
   return { type: 'FeatureCollection', features };
 }
 
-function buildCorridorSegmentsGeoJson(route, departureTime, forecastHour, loadWeightLb) {
+function buildEndpointsGeoJson(route) {
+  const cps = route?.checkpoints || [];
+  if (!cps.length) return { type: 'FeatureCollection', features: [] };
+  const first = cps[0];
+  const last = cps[cps.length - 1];
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: first.coordinates || [first.longitude, first.latitude] },
+        properties: { role: 'ORIGIN', label: 'O', color: '#0f172a' },
+      },
+      {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: last.coordinates || [last.longitude, last.latitude] },
+        properties: { role: 'DESTINATION', label: 'D', color: '#1d4ed8' },
+      },
+    ],
+  };
+}
+
+function buildCorridorSegmentsGeoJson(route, referenceTime, forecastHour, loadWeightLb) {
   const coords = route?.geometry?.coordinates || [];
   const cps = route?.checkpoints || [];
   if (coords.length < 2 || cps.length === 0) {
     return { type: 'FeatureCollection', features: [] };
   }
 
-  // Map each geometry vertex to nearest checkpoint by index proportion
   const features = [];
   const totalCoords = coords.length;
   for (let i = 0; i < totalCoords - 1; i += 1) {
@@ -61,7 +89,7 @@ function buildCorridorSegmentsGeoJson(route, departureTime, forecastHour, loadWe
       Math.floor((i / Math.max(1, totalCoords - 1)) * cps.length)
     );
     const cp = cps[cpIdx];
-    const w = getCheckpointWeatherAtHour(cp, departureTime, forecastHour, loadWeightLb);
+    const w = getCheckpointWeatherAtHour(cp, referenceTime, forecastHour, loadWeightLb);
     const color = getRiskMeta(w.overall_risk).color;
     features.push({
       type: 'Feature',
@@ -83,9 +111,11 @@ export default function RouteMap({
   recommendedRouteId,
   selectedRouteId,
   onSelectRoute,
+  referenceTime,
   departureTime,
   loadWeightLb,
   forecastHour,
+  weatherMode = 'combined',
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -95,12 +125,14 @@ export default function RouteMap({
   const [showRiskCorridor, setShowRiskCorridor] = useState(true);
   const [selectedCheckpoint, setSelectedCheckpoint] = useState(null);
 
+  const refIso = referenceTime || departureTime;
+
   const selectedRoute = useMemo(
     () => routes.find((r) => r.route_id === selectedRouteId) || routes[0] || null,
     [routes, selectedRouteId]
   );
 
-  // Initialize Mapbox GL JS once
+  // Initialize Mapbox GL JS once (never recreated on slider changes)
   useEffect(() => {
     if (!MAPBOX_TOKEN) {
       setMapError(
@@ -145,12 +177,11 @@ export default function RouteMap({
     };
   }, []);
 
-  // Update route lines, heatmap, corridor risk segments, and checkpoint markers
+  // Update GeoJSON sources & layers cleanly
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !routes.length) return;
 
-    // 1. Render all alternative route lines
     const routeFeatures = routes.map((r, idx) => ({
       type: 'Feature',
       geometry: r.geometry,
@@ -174,16 +205,15 @@ export default function RouteMap({
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
           'line-color': ['get', 'color'],
-          'line-width': ['case', ['==', ['get', 'is_selected'], 1], 6, 3.5],
-          'line-opacity': ['case', ['==', ['get', 'is_selected'], 1], 0.9, 0.45],
+          'line-width': ['case', ['==', ['get', 'is_selected'], 1], 7, 4],
+          'line-opacity': ['case', ['==', ['get', 'is_selected'], 1], 0.92, 0.65],
         },
       });
     }
 
-    // 2. Risk-colored corridor segments for selected route
     const corridorData = buildCorridorSegmentsGeoJson(
       selectedRoute,
-      departureTime,
+      refIso,
       forecastHour,
       loadWeightLb
     );
@@ -198,8 +228,8 @@ export default function RouteMap({
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
           'line-color': ['get', 'risk_color'],
-          'line-width': 6.5,
-          'line-opacity': 0.9,
+          'line-width': 3.5,
+          'line-opacity': 0.95,
         },
       });
     }
@@ -209,12 +239,12 @@ export default function RouteMap({
       showRiskCorridor ? 'visible' : 'none'
     );
 
-    // 3. Real weather heatmap from checkpoint measurements
     const cpData = buildCheckpointGeoJson(
       selectedRoute,
-      departureTime,
+      refIso,
       forecastHour,
-      loadWeightLb
+      loadWeightLb,
+      weatherMode
     );
     if (map.getSource('checkpoints-source')) {
       map.getSource('checkpoints-source').setData(cpData);
@@ -255,7 +285,7 @@ export default function RouteMap({
         type: 'circle',
         source: 'checkpoints-source',
         paint: {
-          'circle-radius': ['case', ['==', ['get', 'checkpoint_type'], 'INTERVAL'], 5.5, 8],
+          'circle-radius': ['case', ['==', ['get', 'checkpoint_type'], 'INTERVAL'], 5.5, 7],
           'circle-color': ['get', 'risk_color'],
           'circle-stroke-width': 2,
           'circle-stroke-color': '#ffffff',
@@ -286,23 +316,53 @@ export default function RouteMap({
       showHeatmap ? 'visible' : 'none'
     );
 
-    // 4. Fit bounds to selected route
+    // Distinct Origin & Destination markers
+    const endpointsData = buildEndpointsGeoJson(selectedRoute);
+    if (map.getSource('endpoints-source')) {
+      map.getSource('endpoints-source').setData(endpointsData);
+    } else {
+      map.addSource('endpoints-source', { type: 'geojson', data: endpointsData });
+      map.addLayer({
+        id: 'endpoints-circle-layer',
+        type: 'circle',
+        source: 'endpoints-source',
+        paint: {
+          'circle-radius': 10,
+          'circle-color': ['get', 'color'],
+          'circle-stroke-width': 2.5,
+          'circle-stroke-color': '#ffffff',
+        },
+      });
+      map.addLayer({
+        id: 'endpoints-label-layer',
+        type: 'symbol',
+        source: 'endpoints-source',
+        layout: {
+          'text-field': ['get', 'label'],
+          'text-size': 11,
+          'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+        },
+        paint: { 'text-color': '#ffffff' },
+      });
+    }
+
     const coords = selectedRoute?.geometry?.coordinates || [];
     if (coords.length > 1) {
       const bounds = coords.reduce(
         (b, c) => b.extend(c),
         new mapboxgl.LngLatBounds(coords[0], coords[0])
       );
-      map.fitBounds(bounds, { padding: 48, duration: 600 });
+      map.fitBounds(bounds, { padding: 48, duration: 500 });
     }
   }, [
     mapReady,
     routes,
     selectedRoute,
     recommendedRouteId,
-    departureTime,
+    refIso,
     loadWeightLb,
     forecastHour,
+    weatherMode,
     showHeatmap,
     showRiskCorridor,
   ]);
@@ -376,8 +436,7 @@ export default function RouteMap({
               <div className={styles.popupTitle}>
                 <MapPin size={14} />
                 <span>
-                  {selectedCheckpoint.checkpoint_type} —{' '}
-                  {Number(selectedCheckpoint.distance_miles).toFixed(1)} mi
+                  Checkpoint #{Number(selectedCheckpoint.index) + 1} ({selectedCheckpoint.checkpoint_type})
                 </span>
               </div>
               <button
@@ -390,10 +449,11 @@ export default function RouteMap({
               </button>
             </div>
             <div className={styles.popupBody}>
-              <RiskBadge level={selectedCheckpoint.overall_risk} size="sm" />
               <div className={styles.popupGrid}>
                 <span>ETA:</span>
                 <span>{formatDateTime(selectedCheckpoint.arrival_time)}</span>
+                <span>Distance:</span>
+                <span className="mono">{Number(selectedCheckpoint.distance_miles).toFixed(1)} mi</span>
                 <span>Wind:</span>
                 <span className="mono">{formatNumber(selectedCheckpoint.wind_mph, 1, 'mph')}</span>
                 <span>Rain:</span>
@@ -404,17 +464,33 @@ export default function RouteMap({
                 <span className="mono">
                   {formatNumber(selectedCheckpoint.snow_in_per_hr, 2, 'in/hr')}
                 </span>
+                <span>Load Weight:</span>
+                <span className="mono">
+                  {loadWeightLb ? `${Number(loadWeightLb).toLocaleString()} lb` : '—'}
+                </span>
+                <span>Base Weather Risk:</span>
+                <span>
+                  <RiskBadge level={selectedCheckpoint.base_weather_risk} size="sm" />
+                </span>
+                <span>Load-Adjusted Risk:</span>
+                <span>
+                  <RiskBadge level={selectedCheckpoint.overall_risk} size="sm" />
+                </span>
               </div>
+              {selectedCheckpoint.risk_reason && (
+                <div className={styles.popupReason}>{selectedCheckpoint.risk_reason}</div>
+              )}
             </div>
           </div>
         )}
       </div>
 
       <div className={styles.legend}>
-        <span>Legend:</span>
-        <span>● Circles = Measured Checkpoints</span>
-        <span>■ Corridor = Segment Risk (Interpolated from Checkpoints)</span>
-        <span>◉ Heatmap = Real Wind/Precip Intensity</span>
+        <span>Routes: ■ Blue (R1) ■ Purple (R2) ■ Orange (R3)</span>
+        <span>|</span>
+        <span>O = Origin, D = Destination, ● = Checkpoints</span>
+        <span>|</span>
+        <span>Inner Line = Risk Corridor (Green=Low, Yellow=Mod, Orange=High, Red=Severe, Dark Red=No Travel)</span>
       </div>
     </section>
   );

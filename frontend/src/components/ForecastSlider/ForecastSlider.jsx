@@ -9,24 +9,34 @@ import {
 } from '../../utils/risk';
 import styles from './ForecastSlider.module.css';
 
+const WEATHER_MODES = [
+  { id: 'combined', label: 'Combined Risk' },
+  { id: 'wind', label: 'Wind' },
+  { id: 'rain', label: 'Rain' },
+  { id: 'snow', label: 'Snow' },
+];
+
 export default function ForecastSlider({
   route,
+  referenceTime,
   departureTime,
   loadWeightLb,
   forecastHour,
   onChangeHour,
+  weatherMode = 'combined',
+  onChangeWeatherMode,
 }) {
   if (!route) return null;
 
+  const refIso = referenceTime || departureTime;
   const checkpoints = route.checkpoints || [];
   const isArrivalMode = forecastHour === null || forecastHour === undefined;
   const sliderVal = isArrivalMode ? 0 : forecastHour;
 
   const targetTimeIso = isArrivalMode
     ? null
-    : new Date(new Date(departureTime).getTime() + sliderVal * 3600 * 1000).toISOString();
+    : new Date(new Date(refIso).getTime() + sliderVal * 3600 * 1000).toISOString();
 
-  // Compute summary stats across checkpoints at selected forecast hour
   let maxWind = null;
   let maxRain = null;
   let maxSnow = null;
@@ -36,7 +46,7 @@ export default function ForecastSlider({
   for (const cp of checkpoints) {
     const w = getCheckpointWeatherAtHour(
       cp,
-      departureTime,
+      refIso,
       isArrivalMode ? null : sliderVal,
       loadWeightLb
     );
@@ -59,11 +69,13 @@ export default function ForecastSlider({
     <section className={styles.panel} aria-label="48-Hour Weather Forecast Slider">
       <div className={styles.topRow}>
         <div>
-          <h3 className={styles.title}>0–48 Hour Corridor Weather Forecast</h3>
+          <h3 className={styles.title}>0–48 Hour Corridor Weather Heatmap &amp; Forecast</h3>
           <p className={styles.subtitle}>
             {isArrivalMode
-              ? 'Showing checkpoint-specific arrival-time forecasts along the route.'
-              : `Corridor snapshot at +${sliderVal}h (${formatDateTime(targetTimeIso)})`}
+              ? 'Journey Risk Mode: showing forecasts matched to each checkpoint’s individual ETA.'
+              : `Heatmap Slice (+${sliderVal}h from reference ${formatDateTime(refIso)}): ${formatDateTime(
+                  targetTimeIso
+                )}`}
           </p>
         </div>
 
@@ -76,11 +88,30 @@ export default function ForecastSlider({
               onClick={() => onChangeHour(null)}
             >
               <RotateCcw size={13} />
-              <span>Arrival-Time Mode</span>
+              <span>Reset to ETA Mode</span>
             </button>
           )}
         </div>
       </div>
+
+      {onChangeWeatherMode && (
+        <div className={styles.layerModeRow} role="group" aria-label="Weather visualization metric">
+          <span className={styles.layerModeLabel}>Heatmap Metric:</span>
+          {WEATHER_MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={`${styles.layerModeBtn} ${
+                weatherMode === m.id ? styles.layerModeBtnActive : ''
+              }`}
+              onClick={() => onChangeWeatherMode(m.id)}
+              aria-pressed={weatherMode === m.id}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className={styles.sliderWrap}>
         <label className="sr-only" htmlFor="forecast-hour-slider">
@@ -109,9 +140,9 @@ export default function ForecastSlider({
         <div className={styles.metricBox}>
           <Clock size={15} className={styles.icon} />
           <div>
-            <div className={styles.metricLabel}>Forecast Mode</div>
+            <div className={styles.metricLabel}>Forecast Slice</div>
             <div className={styles.metricValue}>
-              {isArrivalMode ? 'Matched to ETA' : `+${sliderVal} Hours`}
+              {isArrivalMode ? 'Checkpoint ETA' : `+${sliderVal}h (${formatDateTime(targetTimeIso)})`}
             </div>
           </div>
         </div>
@@ -146,8 +177,9 @@ export default function ForecastSlider({
 
       <div className={styles.coverageNote}>
         Data coverage at this slice: <strong>{availableCount}</strong> of{' '}
-        <strong>{checkpoints.length}</strong> checkpoints have valid Open-Meteo measurements
-        (no extrapolation beyond provider horizon).
+        <strong>{checkpoints.length}</strong> checkpoints have valid Open-Meteo measurements. Moving
+        the slider updates the map heatmap only; the saved journey recommendation remains anchored to
+        checkpoint arrival times.
       </div>
     </section>
   );
