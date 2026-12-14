@@ -32,7 +32,7 @@ export default function AppShell({ children, title, subtitle }) {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login');
+    navigate('/');
   };
 
   return (
