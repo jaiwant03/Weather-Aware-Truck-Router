@@ -1,65 +1,71 @@
 :root {
   /* Typography */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Surface & Neutrals */
-  --bg-app: #f1f5f9;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f8fafc;
-  --bg-sidebar: #0f172a;
-  --bg-sidebar-hover: #1e293b;
-  --bg-sidebar-active: #1d4ed8;
+  /* HaulWise Light Surface & Neutrals */
+  --bg-app: #FAFBF8;
+  --bg-secondary: #F3F6F0;
+  --bg-subtle: #F3F6F0;
+  --bg-surface: #FFFFFF;
+  --bg-sidebar: #FFFFFF;
+  --bg-sidebar-hover: #F3F6F0;
+  --bg-sidebar-active: rgba(8, 127, 120, 0.10);
 
   /* Borders */
-  --border-light: #e2e8f0;
-  --border-medium: #cbd5e1;
-  --border-dark: #334155;
+  --border-light: #E8EDE7;
+  --border-medium: #D3DDD1;
+  --border-dark: #9CA9A4;
 
   /* Text */
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-inverse: #f8fafc;
+  --text-primary: #172421;
+  --text-secondary: #77817D;
+  --text-muted: #77817D;
+  --text-inverse: #FAFBF8;
 
   /* Brand / Accent */
-  --accent-primary: #2563eb;
-  --accent-primary-hover: #1d4ed8;
-  --accent-primary-soft: #eff6ff;
+  --accent-primary: #087F78;
+  --accent-primary-hover: #066660;
+  --accent-primary-soft: rgba(8, 127, 120, 0.10);
+  --accent-secondary: #9BCB55;
+  --accent-secondary-soft: rgba(155, 203, 85, 0.16);
 
-  /* Risk Levels */
-  --risk-low: #10b981;
-  --risk-low-bg: #ecfdf5;
-  --risk-low-text: #065f46;
+  /* Risk Levels (HaulWise Exact Palette) */
+  --risk-low: #269B68;
+  --risk-low-bg: rgba(38, 155, 104, 0.12);
+  --risk-low-text: #166542;
 
-  --risk-moderate: #f59e0b;
-  --risk-moderate-bg: #fffbeb;
-  --risk-moderate-text: #92400e;
+  --risk-moderate: #E5B443;
+  --risk-moderate-bg: rgba(229, 180, 67, 0.16);
+  --risk-moderate-text: #855E0E;
 
-  --risk-high: #f97316;
-  --risk-high-bg: #fff7ed;
-  --risk-high-text: #9a3412;
+  --risk-high: #ED923D;
+  --risk-high-bg: rgba(237, 146, 61, 0.15);
+  --risk-high-text: #964B0C;
 
-  --risk-severe: #ef4444;
-  --risk-severe-bg: #fef2f2;
-  --risk-severe-text: #991b1b;
+  --risk-severe: #DE5959;
+  --risk-severe-bg: rgba(222, 89, 89, 0.13);
+  --risk-severe-text: #992525;
 
-  --risk-no-travel: #991b1b;
-  --risk-no-travel-bg: #450a0a;
-  --risk-no-travel-text: #fecaca;
+  --risk-no-travel: #A82C39;
+  --risk-no-travel-bg: #A82C39;
+  --risk-no-travel-text: #FFFFFF;
 
-  --risk-unknown: #64748b;
-  --risk-unknown-bg: #f1f5f9;
-  --risk-unknown-text: #334155;
+  --risk-unknown: #77817D;
+  --risk-unknown-bg: #F3F6F0;
+  --risk-unknown-text: #4B5753;
 
   /* Radii & Shadows */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 9999px;
+  --shadow-sm: 0 2px 8px rgba(23, 36, 33, 0.04);
+  --shadow-md: 0 10px 28px rgba(23, 36, 33, 0.07);
+  --shadow-lg: 0 20px 44px rgba(8, 127, 120, 0.12);
 
   /* Layout */
-  --sidebar-width: 248px;
-  --topbar-height: 60px;
+  --sidebar-width: 256px;
+  --topbar-height: 68px;
 }
