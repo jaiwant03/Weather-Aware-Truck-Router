@@ -1,0 +1,263 @@
+"""
+Open-Meteo Weather Service with coordinate caching and honest unit/horizon handling.
+
+Unit Conversion & Assumptions:
+- Wind speed: Requested directly in mph via `wind_speed_unit=mph`.
+- Rain: Open-Meteo hourly `rain` is 1-hour liquid rain accumulation in millimeters (mm).
+  Converted to mean hourly rainfall intensity in inches/hour via `mm / 25.4`.
+- Snowfall: Open-Meteo hourly `snowfall` is 1-hour snowfall depth in centimeters (cm).
+  Converted to mean hourly snowfall intensity in inches/hour via `cm / 2.54`.
+- Forecast Horizon: Uses only timestamps actually returned by Open-Meteo (up to 48h window).
+  Never extrapolates beyond the returned horizon.
+"""
+
+import logging
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+import requests
+from django.core.cache import cache
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+from common.exceptions import ExternalAPIError
+
+logger = logging.getLogger("spotter.weather")
+
+OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+MM_PER_INCH = 25.4
+CM_PER_INCH = 2.54
+MATCH_TOLERANCE_SECONDS = 5400  # 90 minutes max distance to nearest hourly bucket
+CACHE_TTL_SECONDS = 900  # 15 minutes
+
+
+def _build_session() -> requests.Session:
+    session = requests.Session()
+    retry = Retry(
+        total=2,
+        backoff_factor=0.3,
+        status_forcelist=(500, 502, 503, 504),
+        allowed_methods=("GET",),
+    )
+    session.mount("https://", HTTPAdapter(max_retries=retry))
+    return session
+
+
+def _parse_iso_utc(ts: str) -> datetime:
+    cleaned = ts.strip()
+    if cleaned.endswith("Z"):
+        cleaned = cleaned[:-1] + "+00:00"
+    dt = datetime.fromisoformat(cleaned)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def fetch_hourly_forecast(lat: float, lon: float, forecast_hours: int = 48) -> dict[str, Any]:
+    """
+    Fetch hourly weather forecast from Open-Meteo for (lat, lon).
+    Uses Django cache keyed by 0.05-degree (~3 mile) grid cell to avoid duplicate calls.
+    """
+    grid_lat = round(float(lat), 2)
+    grid_lon = round(float(lon), 2)
+    cache_key = f"openmeteo:v1:{grid_lat}:{grid_lon}:{forecast_hours}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    params = {
+        "latitude": grid_lat,
+        "longitude": grid_lon,
+        "hourly": "wind_speed_10m,rain,snowfall,temperature_2m,weather_code",
+        "wind_speed_unit": "mph",
+        "precipitation_unit": "mm",
+        "temperature_unit": "fahrenheit",
+        "timezone": "UTC",
+        "forecast_hours": max(1, min(int(forecast_hours), 72)),
+    }
+
+    session = _build_session()
+    try:
+        resp = session.get(OPEN_METEO_URL, params=params, timeout=10)
+    except requests.RequestException as exc:
+        logger.error("Open-Meteo request failed: %s", exc.__class__.__name__)
+        raise ExternalAPIError(
+            service="Open-Meteo",
+            message="Failed to reach Open-Meteo weather forecast service.",
+        ) from exc
+
+    if resp.status_code != 200:
+        raise ExternalAPIError(
+            service="Open-Meteo",
+            message=f"Open-Meteo returned HTTP {resp.status_code}.",
+        )
+
+    data = resp.json()
+    hourly = data.get("hourly") or {}
+    times = hourly.get("time") or []
+    winds = hourly.get("wind_speed_10m") or []
+    rains = hourly.get("rain") or []
+    snows = hourly.get("snowfall") or []
+    temps = hourly.get("temperature_2m") or []
+    codes = hourly.get("weather_code") or []
+
+    records = []
+    for idx, t_str in enumerate(times):
+        wind_val = winds[idx] if idx < len(winds) else None
+        rain_mm = rains[idx] if idx < len(rains) else None
+        snow_cm = snows[idx] if idx < len(snows) else None
+        temp_f = temps[idx] if idx < len(temps) else None
+        w_code = codes[idx] if idx < len(codes) else None
+
+        records.append(
+            {
+                "time": f"{t_str}:00Z" if len(t_str) == 16 else t_str,
+                "wind_mph": round(float(wind_val), 2) if wind_val is not None else None,
+                "rain_in_per_hr": round(float(rain_mm) / MM_PER_INCH, 4) if rain_mm is not None else None,
+                "snow_in_per_hr": round(float(snow_cm) / CM_PER_INCH, 4) if snow_cm is not None else None,
+                "temperature_f": round(float(temp_f), 1) if temp_f is not None else None,
+                "weather_code": int(w_code) if w_code is not None else None,
+            }
+        )
+
+    result = {
+        "latitude": grid_lat,
+        "longitude": grid_lon,
+        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "unit_assumptions": {
+            "wind_mph": "Open-Meteo wind_speed_10m requested in mph",
+            "rain_in_per_hr": "Hourly rain accumulation (mm) / 25.4 over 1-hour bucket",
+            "snow_in_per_hr": "Hourly snowfall depth (cm) / 2.54 over 1-hour bucket",
+        },
+        "hourly": records,
+    }
+    cache.set(cache_key, result, CACHE_TTL_SECONDS)
+    return result
+
+
+def match_forecast_to_timestamp(
+    hourly_records: list[dict[str, Any]],
+    target_iso: str,
+    tolerance_seconds: int = MATCH_TOLERANCE_SECONDS,
+) -> dict[str, Any]:
+    """
+    Select the hourly forecast record closest to target_iso within tolerance_seconds.
+    Never extrapolates beyond the returned forecast horizon.
+    """
+    if not hourly_records:
+        return {
+            "available": False,
+            "status": "UNAVAILABLE",
+            "reason": "No hourly forecast records returned by provider.",
+            "forecast_time": None,
+            "wind_mph": None,
+            "rain_in_per_hr": None,
+            "snow_in_per_hr": None,
+            "temperature_f": None,
+            "weather_code": None,
+        }
+
+    target_dt = _parse_iso_utc(target_iso)
+    best_record: Optional[dict[str, Any]] = None
+    best_diff = float("inf")
+
+    for rec in hourly_records:
+        rec_dt = _parse_iso_utc(rec["time"])
+        diff = abs((rec_dt - target_dt).total_seconds())
+        if diff < best_diff:
+            best_diff = diff
+            best_record = rec
+
+    if best_record is None or best_diff > tolerance_seconds:
+        return {
+            "available": False,
+            "status": "OUT_OF_HORIZON",
+            "reason": (
+                f"Target arrival time is {int(best_diff // 60)} min from nearest forecast "
+                f"(exceeds {tolerance_seconds // 60}-min tolerance)."
+            ),
+            "forecast_time": None,
+            "wind_mph": None,
+            "rain_in_per_hr": None,
+            "snow_in_per_hr": None,
+            "temperature_f": None,
+            "weather_code": None,
+        }
+
+    has_core = (
+        best_record.get("wind_mph") is not None
+        and best_record.get("rain_in_per_hr") is not None
+        and best_record.get("snow_in_per_hr") is not None
+    )
+
+    return {
+        "available": has_core,
+        "status": "AVAILABLE" if has_core else "PARTIAL",
+        "reason": None if has_core else "One or more weather parameters missing from provider.",
+        "forecast_time": best_record["time"],
+        "wind_mph": best_record.get("wind_mph"),
+        "rain_in_per_hr": best_record.get("rain_in_per_hr"),
+        "snow_in_per_hr": best_record.get("snow_in_per_hr"),
+        "temperature_f": best_record.get("temperature_f"),
+        "weather_code": best_record.get("weather_code"),
+    }
+
+
+def enrich_checkpoints_with_weather(
+    checkpoints: list[dict[str, Any]],
+    forecast_hours: int = 48,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """
+    Fetch weather forecasts for each checkpoint and attach matched weather + 48h timeline.
+    Returns (enriched_checkpoints, weather_metadata).
+    """
+    enriched = []
+    available_count = 0
+    unavailable_count = 0
+    errors = []
+
+    for cp in checkpoints:
+        lat = cp["latitude"]
+        lon = cp["longitude"]
+        arrival = cp["estimated_arrival_time"]
+        try:
+            forecast = fetch_hourly_forecast(lat, lon, forecast_hours=forecast_hours)
+            matched = match_forecast_to_timestamp(forecast["hourly"], arrival)
+            cp_copy = {
+                **cp,
+                "weather": matched,
+                "hourly_forecast": forecast["hourly"],
+            }
+            if matched["available"]:
+                available_count += 1
+            else:
+                unavailable_count += 1
+        except ExternalAPIError as exc:
+            unavailable_count += 1
+            errors.append(str(exc))
+            cp_copy = {
+                **cp,
+                "weather": {
+                    "available": False,
+                    "status": "PROVIDER_ERROR",
+                    "reason": str(exc),
+                    "forecast_time": None,
+                    "wind_mph": None,
+                    "rain_in_per_hr": None,
+                    "snow_in_per_hr": None,
+                    "temperature_f": None,
+                    "weather_code": None,
+                },
+                "hourly_forecast": [],
+            }
+        enriched.append(cp_copy)
+
+    metadata = {
+        "provider": "Open-Meteo",
+        "forecast_horizon_hours": forecast_hours,
+        "available_checkpoints": available_count,
+        "unavailable_checkpoints": unavailable_count,
+        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "errors": errors[:5],
+    }
+    return enriched, metadata
