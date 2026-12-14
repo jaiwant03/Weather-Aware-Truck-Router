@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "risk_engine",
     "recommendations",
     "journeys",
+    "accounts",
 ]
 
 MIDDLEWARE = [

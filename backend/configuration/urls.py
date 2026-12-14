@@ -51,4 +51,5 @@ urlpatterns = [
     path("api/risk/", include("risk_engine.urls")),
     path("api/recommendations/", include("recommendations.urls")),
     path("api/journeys/", include("journeys.urls")),
+    path("api/auth/", include("accounts.urls")),
 ]
