@@ -5,6 +5,7 @@ generation, endpoint validation, and geometry overlap deduplication.
 
 import logging
 import math
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
@@ -22,7 +23,7 @@ logger = logging.getLogger("spotter.routes")
 
 MAPBOX_DIRECTIONS_BASE = "https://api.mapbox.com/directions/v5/mapbox/driving/"
 ROUTE_CACHE_TTL = 900  # 15 minutes
-MAX_WAYPOINT_ATTEMPTS = 4
+MAX_WAYPOINT_ATTEMPTS = 3
 
 
 def _build_session() -> requests.Session:
@@ -117,7 +118,7 @@ def _call_mapbox_directions(
         "steps": "false",
         "annotations": "duration,distance",
     }
-    resp = session.get(url, params=params, timeout=15)
+    resp = session.get(url, params=params, timeout=10)
     if resp.status_code == 401:
         raise ExternalAPIError(
             service="Mapbox Directions",
@@ -193,29 +194,36 @@ def fetch_driving_routes(
                 break
 
         if len(distinct_raw) < 3:
-            for wp in _candidate_waypoints(origin_coords, destination_coords):
-                if len(distinct_raw) >= 3:
-                    break
-                try:
-                    wp_routes = _call_mapbox_directions(
-                        session, token, [origin_coords, wp, destination_coords], alternatives=False
-                    )
-                except (requests.RequestException, ExternalAPIError):
-                    continue
-                for candidate in wp_routes:
-                    coords = (candidate.get("geometry") or {}).get("coordinates") or []
-                    if not _connects_endpoints(coords, origin_coords, destination_coords):
-                        continue
-                    if any(
-                        _routes_are_similar(
-                            coords, (existing.get("geometry") or {}).get("coordinates") or []
+            candidates = _candidate_waypoints(origin_coords, destination_coords)
+            if candidates:
+                def _fetch_wp(wp: list[float]) -> list[dict[str, Any]]:
+                    try:
+                        return _call_mapbox_directions(
+                            session, token, [origin_coords, wp, destination_coords], alternatives=False
                         )
-                        for existing in distinct_raw
-                    ):
-                        continue
-                    distinct_raw.append(candidate)
+                    except (requests.RequestException, ExternalAPIError):
+                        return []
+
+                with ThreadPoolExecutor(max_workers=min(3, len(candidates))) as pool:
+                    wp_results = list(pool.map(_fetch_wp, candidates))
+
+                for wp_routes in wp_results:
                     if len(distinct_raw) >= 3:
                         break
+                    for candidate in wp_routes:
+                        coords = (candidate.get("geometry") or {}).get("coordinates") or []
+                        if not _connects_endpoints(coords, origin_coords, destination_coords):
+                            continue
+                        if any(
+                            _routes_are_similar(
+                                coords, (existing.get("geometry") or {}).get("coordinates") or []
+                            )
+                            for existing in distinct_raw
+                        ):
+                            continue
+                        distinct_raw.append(candidate)
+                        if len(distinct_raw) >= 3:
+                            break
 
         cached_raw = distinct_raw[:3]
         if cached_raw:
