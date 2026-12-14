@@ -1,23 +1,35 @@
 import React, { useEffect, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Route as RouteIcon,
+  BarChart3,
+  CloudSun,
   History,
+  Settings,
+  User,
   Menu,
   X,
-  ShieldCheck,
+  LogOut,
 } from 'lucide-react';
+import BrandLogo from '../BrandLogo/BrandLogo';
+import { useAuth } from '../../context/AuthContext';
 import { fetchHealth } from '../../api/client';
 import styles from './AppShell.module.css';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/planner', label: 'Route Planner', icon: RouteIcon },
+  { to: '/analysis', label: 'Route Analysis', icon: BarChart3 },
+  { to: '/weather', label: 'Weather Intelligence', icon: CloudSun },
   { to: '/history', label: 'Journey History', icon: History },
+  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/profile', label: 'Profile', icon: User },
 ];
 
 export default function AppShell({ children, title, subtitle }) {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [health, setHealth] = useState(null);
 
@@ -37,6 +49,11 @@ export default function AppShell({ children, title, subtitle }) {
 
   const isHealthy = health?.status === 'healthy';
 
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
   return (
     <div className={styles.shell}>
       {mobileOpen && (
@@ -48,14 +65,10 @@ export default function AppShell({ children, title, subtitle }) {
       )}
 
       <aside className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ''}`}>
-        <div className={styles.brand}>
-          <div className={styles.brandMark}>
-            <ShieldCheck size={20} />
-          </div>
-          <div>
-            <div className={styles.brandName}>Spotter AI</div>
-            <div className={styles.brandTag}>Weather Route Intel</div>
-          </div>
+        <div className={styles.brandRow}>
+          <Link to="/" onClick={() => setMobileOpen(false)} aria-label="HaulWise Landing Page">
+            <BrandLogo size="sm" showTagline />
+          </Link>
           <button
             type="button"
             className={styles.closeBtn}
@@ -66,12 +79,11 @@ export default function AppShell({ children, title, subtitle }) {
           </button>
         </div>
 
-        <nav className={styles.nav} aria-label="Main navigation">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        <nav className={styles.nav} aria-label="Workspace Navigation">
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
-              end={end}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
                 `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
@@ -84,13 +96,13 @@ export default function AppShell({ children, title, subtitle }) {
         </nav>
 
         <div className={styles.sidebarFooter}>
-          <div className={styles.statusRow}>
+          <div className={styles.statusPill}>
             <span
               className={`${styles.statusDot} ${
                 isHealthy ? styles.statusOnline : styles.statusDegraded
               }`}
             />
-            <span className={styles.statusText}>
+            <span>
               {health === null
                 ? 'Checking API...'
                 : isHealthy
@@ -98,7 +110,17 @@ export default function AppShell({ children, title, subtitle }) {
                 : 'API Degraded / Offline'}
             </span>
           </div>
-          <div className={styles.safetyNote}>Safety-First Dispatch Policy</div>
+
+          {isAuthenticated ? (
+            <button type="button" className={styles.logoutBtn} onClick={handleLogout}>
+              <LogOut size={15} />
+              <span>Sign Out</span>
+            </button>
+          ) : (
+            <Link to="/login" className={styles.signInLink}>
+              Sign In / Create Account →
+            </Link>
+          )}
         </div>
       </aside>
 
@@ -112,13 +134,29 @@ export default function AppShell({ children, title, subtitle }) {
           >
             <Menu size={20} />
           </button>
+
           <div className={styles.headerText}>
             <h1 className={styles.pageTitle}>{title}</h1>
             {subtitle && <p className={styles.pageSubtitle}>{subtitle}</p>}
           </div>
+
+          <div className={styles.headerRight}>
+            {isAuthenticated ? (
+              <Link to="/profile" className={styles.profileChip}>
+                <span className={styles.avatar}>
+                  {(user?.full_name || 'H').charAt(0).toUpperCase()}
+                </span>
+                <span className={styles.profileName}>{user?.full_name}</span>
+              </Link>
+            ) : (
+              <Link to="/login" className={styles.headerSignIn}>
+                Sign In
+              </Link>
+            )}
+          </div>
         </header>
 
-        <main className={styles.content}>{children}</main>
+        <main className={`${styles.content} pageEnter`}>{children}</main>
       </div>
     </div>
   );
