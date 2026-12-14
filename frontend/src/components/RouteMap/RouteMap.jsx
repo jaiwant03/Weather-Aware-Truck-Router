@@ -11,6 +11,7 @@ import {
   Eye,
 } from 'lucide-react';
 import RiskBadge from '../RiskBadge/RiskBadge';
+import WeatherCanvasOverlay from './WeatherCanvasOverlay';
 import {
   computeWeatherIntensity,
   formatDateTime,
@@ -397,7 +398,7 @@ export default function RouteMap({
     map.setLayoutProperty(
       'weather-heatmap-layer',
       'visibility',
-      showHeatmap ? 'visible' : 'none'
+      showHeatmap && weatherMode === 'combined' ? 'visible' : 'none'
     );
     map.setLayoutProperty(
       'checkpoints-circle-layer',
@@ -542,6 +543,16 @@ export default function RouteMap({
               <div className={styles.loadingOverlay}>Loading interactive navigation map...</div>
             )}
             <div ref={containerRef} className={styles.mapCanvas} />
+            <WeatherCanvasOverlay
+              mapRef={mapRef}
+              mapReady={mapReady}
+              route={selectedRoute}
+              referenceTime={refIso}
+              forecastHour={forecastHour}
+              loadWeightLb={loadWeightLb}
+              weatherMode={weatherMode}
+              visible={showHeatmap}
+            />
           </>
         )}
 

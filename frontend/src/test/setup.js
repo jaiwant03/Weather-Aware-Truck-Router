@@ -23,6 +23,9 @@ vi.mock('mapbox-gl', () => ({
       setLayoutProperty() {}
       setPaintProperty() {}
       fitBounds() {}
+      project() {
+        return { x: 0, y: 0 };
+      }
       getCanvas() {
         return { style: {} };
       }
