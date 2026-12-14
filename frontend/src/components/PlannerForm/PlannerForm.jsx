@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Navigation, Loader2, AlertCircle } from 'lucide-react';
 import LocationAutocomplete from '../LocationAutocomplete/LocationAutocomplete';
+import DateTimeModalPicker from '../DateTimeModalPicker/DateTimeModalPicker';
 import styles from './PlannerForm.module.css';
 
 function defaultDepartureLocal() {
@@ -104,12 +105,11 @@ export default function PlannerForm({ onSubmit, loading, apiError, compact = fal
           <label className={styles.label} htmlFor="departure-input">
             Departure Date &amp; Time
           </label>
-          <input
+          <DateTimeModalPicker
             id="departure-input"
-            type="datetime-local"
-            className={`${styles.input} ${errors.departure ? styles.inputError : ''}`}
             value={departureLocal}
-            onChange={(e) => setDepartureLocal(e.target.value)}
+            onChange={setDepartureLocal}
+            error={errors.departure}
           />
           {errors.departure && <div className={styles.errorText}>{errors.departure}</div>}
         </div>
