@@ -1,0 +1,165 @@
+.wrapper {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+}
+
+.routeTabs,
+.layerToggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.routeTab,
+.toggleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.routeTabActive,
+.toggleBtnActive {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.star {
+  color: var(--risk-low);
+}
+
+.mapFrame {
+  position: relative;
+  height: 440px;
+  width: 100%;
+  background: #e2e8f0;
+}
+
+.mapCanvas {
+  width: 100%;
+  height: 100%;
+}
+
+.loadingOverlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(248, 250, 252, 0.85);
+  color: var(--text-secondary);
+  font-weight: 600;
+  z-index: 5;
+}
+
+.errorState {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: left;
+  color: var(--risk-moderate-text);
+  background: var(--risk-moderate-bg);
+}
+
+.errorState p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.checkpointPopup {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  z-index: 10;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 12px;
+  min-width: 240px;
+  max-width: calc(100% - 28px);
+}
+
+.popupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.popupTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.popupClose {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  padding: 2px;
+}
+
+.popupBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.popupGrid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 10px 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-surface);
+}
+
+@media (max-width: 640px) {
+  .mapFrame {
+    height: 340px;
+  }
+}
