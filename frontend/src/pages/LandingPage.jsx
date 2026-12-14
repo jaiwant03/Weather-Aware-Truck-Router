@@ -18,6 +18,9 @@ import {
 import BrandLogo from '../components/BrandLogo/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import heroTruckImg from '../assets/hero-truck.jpg';
+import featureRoutesImg from '../assets/feature-routes.jpg';
+import featureWeatherImg from '../assets/feature-weather.jpg';
+import authLogisticsImg from '../assets/auth-logistics.jpg';
 import styles from './LandingPage.module.css';
 
 function CountUp({ end, decimals = 0, duration = 1100, padZero = 0, comma = false }) {
@@ -437,30 +440,38 @@ export default function LandingPage() {
                 <li>Geometry overlap deduplication</li>
               </ul>
             </div>
-            <div className={styles.featureVisualCard}>
-              <div className={styles.mockRouteRow}>
-                <span className={styles.dotBlue} />
-                <strong>Route 1</strong>
-                <span className={styles.pillSafe}>Recommended</span>
-                <span className={styles.monoRight}>
-                  <CountUp end={324.8} decimals={1} /> mi · <CountUp end={13} />h <CountUp end={7} />m
-                </span>
-              </div>
-              <div className={styles.mockRouteRow}>
-                <span className={styles.dotPurple} />
-                <strong>Route 2</strong>
-                <span className={styles.pillAlt}>Alternative</span>
-                <span className={styles.monoRight}>
-                  <CountUp end={384.4} decimals={1} /> mi · <CountUp end={14} />h <CountUp end={15} />m
-                </span>
-              </div>
-              <div className={styles.mockRouteRow}>
-                <span className={styles.dotOrange} />
-                <strong>Route 3</strong>
-                <span className={styles.pillAlt}>Alternative</span>
-                <span className={styles.monoRight}>
-                  <CountUp end={358.8} decimals={1} /> mi · <CountUp end={14} />h <CountUp end={10} />m
-                </span>
+            <div className={styles.featureVisualWrap}>
+              <img
+                src={featureRoutesImg}
+                alt="Three distinct highway corridors connecting origin and destination"
+                className={styles.featureBlendedImg}
+                loading="lazy"
+              />
+              <div className={styles.featureOverlayCard}>
+                <div className={styles.mockRouteRow}>
+                  <span className={styles.dotBlue} />
+                  <strong>Route 1</strong>
+                  <span className={styles.pillSafe}>Recommended</span>
+                  <span className={styles.monoRight}>
+                    <CountUp end={324.8} decimals={1} /> mi · <CountUp end={13} />h <CountUp end={7} />m
+                  </span>
+                </div>
+                <div className={styles.mockRouteRow}>
+                  <span className={styles.dotPurple} />
+                  <strong>Route 2</strong>
+                  <span className={styles.pillAlt}>Alternative</span>
+                  <span className={styles.monoRight}>
+                    <CountUp end={384.4} decimals={1} /> mi · <CountUp end={14} />h <CountUp end={15} />m
+                  </span>
+                </div>
+                <div className={styles.mockRouteRow}>
+                  <span className={styles.dotOrange} />
+                  <strong>Route 3</strong>
+                  <span className={styles.pillAlt}>Alternative</span>
+                  <span className={styles.monoRight}>
+                    <CountUp end={358.8} decimals={1} /> mi · <CountUp end={14} />h <CountUp end={10} />m
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -484,32 +495,40 @@ export default function LandingPage() {
                 <li>Honest Unknown status when forecast data is unavailable</li>
               </ul>
             </div>
-            <div className={styles.featureVisualCard}>
-              <div className={styles.cpStrip}>
-                <div className={styles.cpNode}>
-                  <span className={styles.cpTime}>12:00 PM</span>
-                  <strong className={styles.cpMile}>0 mi · Origin</strong>
-                  <span className={styles.riskLow}>
-                    <CountUp end={12} /> mph · Low
-                  </span>
-                </div>
-                <div className={styles.cpNode}>
-                  <span className={styles.cpTime}>02:45 PM</span>
-                  <strong className={styles.cpMile}>
-                    <CountUp end={150} /> mi · I-40
-                  </strong>
-                  <span className={styles.riskMod}>
-                    <CountUp end={29} /> mph · Moderate
-                  </span>
-                </div>
-                <div className={styles.cpNode}>
-                  <span className={styles.cpTime}>05:20 PM</span>
-                  <strong className={styles.cpMile}>
-                    <CountUp end={310} /> mi · Dest
-                  </strong>
-                  <span className={styles.riskLow}>
-                    <CountUp end={14} /> mph · Low
-                  </span>
+            <div className={styles.featureVisualWrap}>
+              <img
+                src={featureWeatherImg}
+                alt="Commercial truck corridor with weather radar checkpoints and wind streamlines"
+                className={styles.featureBlendedImg}
+                loading="lazy"
+              />
+              <div className={styles.featureOverlayCard}>
+                <div className={styles.cpStrip}>
+                  <div className={styles.cpNode}>
+                    <span className={styles.cpTime}>12:00 PM</span>
+                    <strong className={styles.cpMile}>0 mi · Origin</strong>
+                    <span className={styles.riskLow}>
+                      <CountUp end={12} /> mph · Low
+                    </span>
+                  </div>
+                  <div className={styles.cpNode}>
+                    <span className={styles.cpTime}>02:45 PM</span>
+                    <strong className={styles.cpMile}>
+                      <CountUp end={150} /> mi · I-40
+                    </strong>
+                    <span className={styles.riskMod}>
+                      <CountUp end={29} /> mph · Moderate
+                    </span>
+                  </div>
+                  <div className={styles.cpNode}>
+                    <span className={styles.cpTime}>05:20 PM</span>
+                    <strong className={styles.cpMile}>
+                      <CountUp end={310} /> mi · Dest
+                    </strong>
+                    <span className={styles.riskLow}>
+                      <CountUp end={14} /> mph · Low
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -534,18 +553,24 @@ export default function LandingPage() {
                 <li>Interactive Mapbox checkpoint popups with full rationale</li>
               </ul>
             </div>
-            <div className={styles.featureVisualCard}>
-              <div className={styles.recBox}>
-                <div className={styles.recHead}>
-                  <ShieldCheck size={18} />
-                  <strong>Lexicographical Safety Priority</strong>
-                </div>
-                <div className={styles.recSteps}>
-                  <span>1. Exclude No-Travel &amp; Incomplete Coverage</span>
-                  <span>2. Fewest Severe Miles</span>
-                  <span>3. Fewest High-Risk Miles</span>
-                  <span>4. Lowest Distance-Weighted Average Risk</span>
-                  <span>5. Shortest Travel Time Tie-Breaker</span>
+            <div className={styles.featureVisualWrap}>
+              <img
+                src={authLogisticsImg}
+                alt="Freight truck protected by load-aware weather shield"
+                className={styles.featureBlendedImg}
+                loading="lazy"
+              />
+              <div className={styles.featureOverlayCard}>
+                <div className={styles.recBox}>
+                  <div className={styles.recHead}>
+                    <ShieldCheck size={18} />
+                    <strong>Lexicographical Safety Priority</strong>
+                  </div>
+                  <div className={styles.recSteps}>
+                    <span>1. Exclude No-Travel &amp; Incomplete Coverage</span>
+                    <span>2. Fewest Severe Miles → 3. Fewest High Miles</span>
+                    <span>4. Lowest Avg Risk → 5. Shortest Travel Time</span>
+                  </div>
                 </div>
               </div>
             </div>
