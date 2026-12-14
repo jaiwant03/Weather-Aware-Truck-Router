@@ -315,6 +315,35 @@
   pointer-events: none;
 }
 
+.heroRouteFlow {
+  animation: routeDashFlow 1.1s linear infinite;
+}
+
+.heroNodePulse {
+  transform-origin: 198px 44px;
+  animation: nodePulse 2s ease-in-out infinite;
+}
+
+@keyframes routeDashFlow {
+  from {
+    stroke-dashoffset: 28;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes nodePulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.9;
+  }
+}
+
 .floatingBadge {
   position: absolute;
   background: rgba(255, 255, 255, 0.95);

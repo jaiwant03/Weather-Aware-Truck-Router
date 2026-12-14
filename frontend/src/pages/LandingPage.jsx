@@ -340,15 +340,29 @@ export default function LandingPage() {
               />
               <svg className={styles.heroRouteSvg} viewBox="0 0 400 120" fill="none" aria-hidden="true">
                 <path
+                  id="hero-route-path"
+                  className={styles.heroRouteFlow}
                   d="M16 96C95 96 120 38 198 44C276 50 315 24 384 20"
                   stroke="#9BCB55"
-                  strokeWidth="3.5"
+                  strokeWidth="3.8"
                   strokeDasharray="8 6"
                   strokeLinecap="round"
                 />
                 <circle cx="16" cy="96" r="6" fill="#087F78" stroke="#FAFBF8" strokeWidth="2.5" />
+                <circle
+                  className={styles.heroNodePulse}
+                  cx="198"
+                  cy="44"
+                  r="9"
+                  fill="rgba(229, 180, 67, 0.35)"
+                />
                 <circle cx="198" cy="44" r="6" fill="#E5B443" stroke="#FAFBF8" strokeWidth="2.5" />
                 <circle cx="384" cy="20" r="7" fill="#9BCB55" stroke="#172421" strokeWidth="2.5" />
+                <circle r="4.5" fill="#FAFBF8" stroke="#087F78" strokeWidth="2.5">
+                  <animateMotion dur="3.4s" repeatCount="indefinite">
+                    <mpath href="#hero-route-path" />
+                  </animateMotion>
+                </circle>
               </svg>
             </div>
 
