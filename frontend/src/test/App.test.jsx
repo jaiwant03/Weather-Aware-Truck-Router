@@ -124,8 +124,8 @@ describe('ForecastSlider & client risk rules', () => {
   });
 });
 
-describe('RouteMap error state', () => {
-  it('shows clear configuration error when Mapbox token is missing', () => {
+describe('RouteMap rendering', () => {
+  it('renders interactive map toolbar and legend', () => {
     render(
       <RouteMap
         routes={[{ route_id: 'route_1', label: 'Route 1', geometry: { coordinates: [] }, checkpoints: [] }]}
@@ -133,6 +133,7 @@ describe('RouteMap error state', () => {
         onSelectRoute={vi.fn()}
       />
     );
-    expect(screen.getByRole('alert')).toHaveTextContent(/VITE_MAPBOX_ACCESS_TOKEN/i);
+    expect(screen.getByRole('button', { name: /weather heatmap/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /risk corridor/i })).toBeInTheDocument();
   });
 });

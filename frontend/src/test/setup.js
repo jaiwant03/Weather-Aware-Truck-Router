@@ -12,20 +12,24 @@ globalThis.ResizeObserver = class ResizeObserver {
 vi.mock('mapbox-gl', () => ({
   default: {
     accessToken: '',
-    Map: vi.fn(() => ({
-      addControl: vi.fn(),
-      on: vi.fn(),
-      remove: vi.fn(),
-      getSource: vi.fn(),
-      addSource: vi.fn(),
-      addLayer: vi.fn(),
-      setLayoutProperty: vi.fn(),
-      fitBounds: vi.fn(),
-      getCanvas: () => ({ style: {} }),
-    })),
-    NavigationControl: vi.fn(),
-    LngLatBounds: vi.fn(() => ({
-      extend: vi.fn().mockReturnThis(),
-    })),
+    Map: class MockMap {
+      addControl() {}
+      on() {}
+      remove() {}
+      getSource() {}
+      addSource() {}
+      addLayer() {}
+      setLayoutProperty() {}
+      fitBounds() {}
+      getCanvas() {
+        return { style: {} };
+      }
+    },
+    NavigationControl: class MockNav {},
+    LngLatBounds: class MockBounds {
+      extend() {
+        return this;
+      }
+    },
   },
 }));
