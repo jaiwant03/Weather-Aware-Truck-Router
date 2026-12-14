@@ -28,7 +28,7 @@ export default function SplashIntro() {
     };
   }, [visible]);
 
-  const handleSkip = () => {
+  const handleContinue = () => {
     setExiting(true);
     setTimeout(() => {
       setVisible(false);
@@ -45,52 +45,63 @@ export default function SplashIntro() {
       aria-label="HaulWise brand introduction"
     >
       <div className={styles.center}>
-        <div className={styles.emblemWrap}>
-          <svg
-            className={styles.emblemSvg}
-            viewBox="0 0 120 120"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <circle
-              className={styles.pulseRing}
-              cx="60"
-              cy="60"
-              r="52"
-              stroke="rgba(155, 203, 85, 0.35)"
-              strokeWidth="1.5"
-            />
-            <path
-              className={styles.shieldPath}
-              d="M60 18L92 32V56C92 76.5 78.4 92.8 60 99C41.6 92.8 28 76.5 28 56V32L60 18Z"
-              fill="rgba(6, 94, 89, 0.65)"
-              stroke="#9BCB55"
-              strokeWidth="2.8"
-            />
-            <path
-              className={styles.roadPath}
-              d="M44 76C44 62 56 59 60 49C64 39 76 39 76 34"
-              stroke="#FAFBF8"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-            />
-            <circle className={styles.nodeStart} cx="44" cy="76" r="4" fill="#FAFBF8" />
-            <circle className={styles.nodeEnd} cx="76" cy="34" r="4.5" fill="#9BCB55" />
-          </svg>
+        <div className={styles.iconHalo}>
+          <div className={styles.iconTile}>
+            <svg
+              className={styles.emblemSvg}
+              viewBox="0 0 64 64"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                className={styles.shieldPath}
+                d="M32 9L51 17.5V31C51 43 43 52.5 32 56C21 52.5 13 43 13 31V17.5L32 9Z"
+                fill="#087F78"
+                stroke="#9BCB55"
+                strokeWidth="2.4"
+              />
+              <path
+                className={styles.roadPath}
+                d="M22 42C22 33 29.5 31 32 25C34.5 19 42 19 42 17"
+                stroke="#FAFBF8"
+                strokeWidth="3.6"
+                strokeLinecap="round"
+              />
+              <circle className={styles.nodeStart} cx="22" cy="42" r="3.2" fill="#FAFBF8" />
+              <circle className={styles.nodeEnd} cx="42" cy="17" r="3.6" fill="#9BCB55" />
+            </svg>
+          </div>
         </div>
 
-        <h1 className={styles.wordmark}>
-          Haul<span>Wise</span>
-        </h1>
+        <h1 className={styles.wordmark}>HAULWISE</h1>
         <p className={styles.tagline}>Every Mile. Smarter. Safer.</p>
+
+        {/* Animated route telemetry pulse line */}
+        <svg
+          className={styles.pulseLineSvg}
+          viewBox="0 0 180 40"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path
+            className={styles.pulseLinePath}
+            d="M4 22H52L64 28L76 8L90 34L102 18L112 22H176"
+            stroke="#FAFBF8"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+
         <div className={styles.progressTrack}>
           <div className={styles.progressBar} />
         </div>
-      </div>
 
-      <button type="button" className={styles.skipBtn} onClick={handleSkip}>
-        Skip Intro →
-      </button>
+        <button type="button" className={styles.continueBtn} onClick={handleContinue}>
+          Continue to HAULWISE
+        </button>
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: radial-gradient(circle at 30% 20%, #0b968e 0%, #087F78 48%, #044c48 100%);
+  background: radial-gradient(circle at 50% 42%, #0ca398 0%, #087F78 46%, #034b47 100%);
   display: grid;
   place-items: center;
   transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
@@ -11,7 +11,7 @@
 
 .overlayExit {
   opacity: 0;
-  transform: scale(1.03);
+  transform: scale(1.02);
   pointer-events: none;
 }
 
@@ -23,123 +23,149 @@
   padding: 24px;
 }
 
-.emblemWrap {
-  width: 124px;
-  height: 124px;
-  margin-bottom: 18px;
+.iconHalo {
+  padding: 10px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.14);
+  margin-bottom: 22px;
+  animation: haloPulse 2.6s ease-in-out infinite;
+}
+
+.iconTile {
+  width: 88px;
+  height: 88px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 14px 34px rgba(3, 52, 49, 0.28);
+  display: grid;
+  place-items: center;
 }
 
 .emblemSvg {
-  width: 100%;
-  height: 100%;
-}
-
-.pulseRing {
-  transform-origin: center;
-  animation: pulseRing 2.4s ease-in-out infinite;
+  width: 54px;
+  height: 54px;
 }
 
 .shieldPath {
   opacity: 0;
-  animation: popIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+  animation: popIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
 }
 
 .roadPath {
-  stroke-dasharray: 80;
-  stroke-dashoffset: 80;
-  animation: drawRoad 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.55s forwards;
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: drawPath 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.35s forwards;
 }
 
 .nodeStart {
   opacity: 0;
-  animation: popIn 0.4s ease 0.55s forwards;
+  animation: popIn 0.35s ease 0.35s forwards;
 }
 
 .nodeEnd {
   opacity: 0;
-  animation: popIn 0.45s ease 1.55s forwards;
+  animation: popIn 0.4s ease 1.1s forwards;
 }
 
 .wordmark {
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: 36px;
   font-weight: 800;
-  color: #FAFBF8;
-  letter-spacing: -0.03em;
+  color: #ffffff;
+  letter-spacing: 0.12em;
   opacity: 0;
-  transform: translateY(10px);
-  animation: riseIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) 1.3s forwards;
-}
-
-.wordmark span {
-  color: #9BCB55;
+  transform: translateY(8px);
+  animation: riseIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
 }
 
 .tagline {
   margin-top: 8px;
   font-size: 15px;
   font-weight: 500;
-  color: rgba(250, 251, 248, 0.88);
-  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.88);
+  letter-spacing: 0.01em;
   opacity: 0;
-  animation: riseIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) 1.7s forwards;
+  animation: riseIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.65s forwards;
+}
+
+.pulseLineSvg {
+  width: 156px;
+  height: 34px;
+  margin-top: 22px;
+}
+
+.pulseLinePath {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: drawPulse 1.8s ease-in-out 0.7s infinite alternate;
 }
 
 .progressTrack {
-  margin-top: 28px;
-  width: 190px;
-  height: 3.5px;
+  margin-top: 14px;
+  width: 170px;
+  height: 4px;
   border-radius: 9999px;
-  background: rgba(250, 251, 248, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   overflow: hidden;
 }
 
 .progressBar {
   height: 100%;
   width: 0%;
-  background: #9BCB55;
+  background: #ffffff;
+  border-radius: 9999px;
   animation: fillBar 4.4s linear 0.1s forwards;
 }
 
-.skipBtn {
-  position: absolute;
-  bottom: 28px;
-  right: 28px;
-  padding: 8px 16px;
+.continueBtn {
+  margin-top: 22px;
+  padding: 9px 22px;
   border-radius: 9999px;
-  border: 1px solid rgba(250, 251, 248, 0.3);
-  background: rgba(250, 251, 248, 0.12);
-  color: #FAFBF8;
-  font-size: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 13px;
   font-weight: 600;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
-.skipBtn:hover {
-  background: rgba(250, 251, 248, 0.22);
+.continueBtn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
 }
 
-@keyframes pulseRing {
+@keyframes haloPulse {
   0%, 100% {
     transform: scale(1);
-    opacity: 0.45;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.16);
   }
   50% {
-    transform: scale(1.06);
-    opacity: 0.9;
+    transform: scale(1.03);
+    box-shadow: 0 0 24px 4px rgba(255, 255, 255, 0.14);
   }
 }
 
-@keyframes drawRoad {
+@keyframes drawPath {
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes drawPulse {
+  0% {
+    stroke-dashoffset: 240;
+    opacity: 0.6;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
   }
 }
 
 @keyframes popIn {
   from {
     opacity: 0;
-    transform: scale(0.92);
+    transform: scale(0.9);
   }
   to {
     opacity: 1;
