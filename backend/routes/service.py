@@ -27,11 +27,13 @@ MAX_WAYPOINT_ATTEMPTS = 3
 
 def _build_session() -> requests.Session:
     session = requests.Session()
+    session.headers.update({"User-Agent": "HaulWise-WeatherRouter/1.0"})
     retry = Retry(
-        total=2,
-        backoff_factor=0.3,
+        total=1,
+        backoff_factor=0.2,
         status_forcelist=(500, 502, 503, 504),
         allowed_methods=("GET",),
+        respect_retry_after_header=False,
     )
     session.mount("https://", HTTPAdapter(max_retries=retry))
     return session
@@ -117,7 +119,7 @@ def _call_mapbox_directions(
         "steps": "false",
         "annotations": "duration,distance",
     }
-    resp = session.get(url, params=params, timeout=10)
+    resp = session.get(url, params=params, timeout=(4, 8))
     if resp.status_code == 401:
         raise ExternalAPIError(
             service="Mapbox Directions",

@@ -12,16 +12,21 @@ Unit Conversion & Assumptions:
 """
 
 import logging
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import socket
 from datetime import datetime, timezone
 from typing import Any, Optional
 
 import requests
+import urllib3.util.connection as urllib3_cn
 from django.core.cache import cache
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from common.exceptions import ExternalAPIError
+
+# Render/Docker containers often have broken IPv6 routes to api.open-meteo.com;
+# forcing IPv4 avoids 30-120s TCP SYN stalls.
+urllib3_cn.allowed_gai_family = lambda: socket.AF_INET
 
 logger = logging.getLogger("spotter.weather")
 
@@ -35,11 +40,13 @@ BATCH_CHUNK_SIZE = 25
 
 def _build_session() -> requests.Session:
     session = requests.Session()
+    session.headers.update({"User-Agent": "HaulWise-WeatherRouter/1.0"})
     retry = Retry(
-        total=2,
-        backoff_factor=0.3,
+        total=1,
+        backoff_factor=0.2,
         status_forcelist=(500, 502, 503, 504),
         allowed_methods=("GET",),
+        respect_retry_after_header=False,
     )
     session.mount("https://", HTTPAdapter(max_retries=retry))
     return session
@@ -126,7 +133,7 @@ def fetch_hourly_forecast(lat: float, lon: float, forecast_hours: int = 48) -> d
 
     session = _build_session()
     try:
-        resp = session.get(OPEN_METEO_URL, params=params, timeout=10)
+        resp = session.get(OPEN_METEO_URL, params=params, timeout=(4, 8))
     except requests.RequestException as exc:
         logger.error("Open-Meteo request failed: %s", exc.__class__.__name__)
         raise ExternalAPIError(
@@ -194,7 +201,7 @@ def fetch_hourly_forecasts_batch(
             "forecast_hours": clamped_hours,
         }
         try:
-            resp = session.get(OPEN_METEO_URL, params=params, timeout=12)
+            resp = session.get(OPEN_METEO_URL, params=params, timeout=(4, 8))
         except requests.RequestException as exc:
             logger.error("Open-Meteo batch request failed: %s", exc.__class__.__name__)
             err_msg = "Failed to reach Open-Meteo weather forecast service."
