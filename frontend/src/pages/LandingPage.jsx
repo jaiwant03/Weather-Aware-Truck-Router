@@ -538,7 +538,10 @@ export default function LandingPage() {
         <div className={styles.container}>
           <div className={styles.sectionHead}>
             <span className={styles.sectionEyebrow}>Safety Rules</span>
-            <h2>Precision Thresholds &amp; Load-Weight Overrides</h2>
+            <h2>
+              Precision Thresholds &amp;{' '}
+              <span className={styles.headingAccent}>Load-Weight Overrides</span>
+            </h2>
             <p>
               Weather risks are evaluated independently per hazard—never averaged together—and
               escalated when truck weight increases crosswind instability.
@@ -653,7 +656,9 @@ export default function LandingPage() {
       {/* Final CTA */}
       <section className={styles.finalCta}>
         <div className={styles.container}>
-          <h2>Make Every Mile a Smarter Decision.</h2>
+          <h2>
+            Make Every Mile a <span className={styles.headingAccent}>Smarter Decision.</span>
+          </h2>
           <p>Start planning safer journeys with weather-aware truck routing.</p>
           <Link to="/planner" className={styles.finalCtaBtn}>
             <span>Start Planning</span>

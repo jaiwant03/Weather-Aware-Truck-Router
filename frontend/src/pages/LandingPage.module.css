@@ -44,12 +44,29 @@
 .navLinks {
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: 8px;
   font-weight: 500;
   color: var(--text-secondary);
 }
 
+.navLinks a {
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
 .navLinks a:hover {
+  color: var(--accent-primary);
+  background: var(--bg-secondary);
+}
+
+.navLinkActive {
+  color: var(--accent-primary) !important;
+  background: var(--accent-primary-soft);
+  font-weight: 700;
+}
+
+.headingAccent {
   color: var(--accent-primary);
 }
 
