@@ -1,13 +1,74 @@
 .stack {
   display: flex;
   flex-direction: column;
+  gap: 22px;
+}
+
+.splitWorkspace {
+  display: grid;
+  grid-template-columns: minmax(320px, 430px) 1fr;
   gap: 20px;
+  align-items: start;
+}
+
+.formCard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panelTitle {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.panelSub {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.mapPanel {
+  min-width: 0;
+}
+
+.mapEmptyState {
+  min-height: 460px;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-medium);
+  border-radius: var(--radius-lg);
+  padding: 36px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.emptyIcon {
+  color: var(--accent-primary);
+}
+
+.mapEmptyState h3 {
+  font-size: 17px;
+}
+
+.mapEmptyState p {
+  max-width: 400px;
+  font-size: 13px;
+  color: var(--text-secondary);
 }
 
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: 20px;
 }
 
@@ -18,9 +79,20 @@
 }
 
 .skeletonMap {
-  height: 360px;
+  height: 460px;
+  border-radius: var(--radius-lg);
 }
 
 .skeletonCard {
   height: 180px;
+  border-radius: var(--radius-lg);
+}
+
+@media (max-width: 1024px) {
+  .splitWorkspace {
+    grid-template-columns: 1fr;
+  }
+  .mapEmptyState {
+    min-height: 300px;
+  }
 }

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Compass } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
 import PlannerForm from '../components/PlannerForm/PlannerForm';
 import RouteComparison from '../components/RouteComparison/RouteComparison';
@@ -40,19 +41,46 @@ export default function PlannerPage() {
   return (
     <AppShell
       title="Route Planner"
-      subtitle="Compare up to three driving alternatives against real-time corridor weather & load safety rules"
+      subtitle="Compare up to three driving corridors against real-time weather & load safety rules"
     >
       <div className={styles.stack}>
-        <section className={styles.card}>
-          <PlannerForm onSubmit={handleGenerate} loading={loading} apiError={apiError} />
-        </section>
+        {/* Split Desktop Workspace: Inputs Left, Interactive Map Right */}
+        <div className={styles.splitWorkspace}>
+          <section className={styles.formCard} aria-label="Journey Parameters">
+            <h2 className={styles.panelTitle}>Journey Parameters</h2>
+            <p className={styles.panelSub}>
+              Enter origin, destination, departure schedule, and freight weight.
+            </p>
+            <PlannerForm onSubmit={handleGenerate} loading={loading} apiError={apiError} />
+          </section>
 
-        {loading && (
-          <div className={styles.loadingGrid} aria-label="Loading route analysis">
-            <div className={`skeleton ${styles.skeletonMap}`} />
-            <div className={`skeleton ${styles.skeletonCard}`} />
-          </div>
-        )}
+          <section className={styles.mapPanel} aria-label="Route Map Workspace">
+            {loading ? (
+              <div className={`skeleton ${styles.skeletonMap}`} aria-label="Loading route analysis" />
+            ) : journey ? (
+              <RouteMap
+                routes={journey.routes}
+                recommendedRouteId={journey.recommendation?.recommended_route_id}
+                selectedRouteId={selectedRoute?.route_id}
+                onSelectRoute={setSelectedRouteId}
+                referenceTime={journey.created_at}
+                departureTime={journey.departure_time}
+                loadWeightLb={journey.load_weight_lb}
+                forecastHour={forecastHour}
+                weatherMode={weatherMode}
+              />
+            ) : (
+              <div className={styles.mapEmptyState}>
+                <Compass size={32} className={styles.emptyIcon} />
+                <h3>Interactive Corridor Map</h3>
+                <p>
+                  Submit your journey parameters to render up to three Mapbox driving routes,
+                  checkpoint weather markers, and the live 0–48h weather heatmap.
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
 
         {!loading && journey && (
           <>
@@ -62,18 +90,6 @@ export default function PlannerPage() {
               selectedRouteId={selectedRoute?.route_id}
               onSelectRoute={setSelectedRouteId}
               limitationNote={journey.limitation_note}
-            />
-
-            <RouteMap
-              routes={journey.routes}
-              recommendedRouteId={journey.recommendation?.recommended_route_id}
-              selectedRouteId={selectedRoute?.route_id}
-              onSelectRoute={setSelectedRouteId}
-              referenceTime={journey.created_at}
-              departureTime={journey.departure_time}
-              loadWeightLb={journey.load_weight_lb}
-              forecastHour={forecastHour}
-              weatherMode={weatherMode}
             />
 
             <ForecastSlider
